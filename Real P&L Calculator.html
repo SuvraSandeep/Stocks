@@ -135,13 +135,54 @@
     .toast.show { display: flex; }
     .toast button { background: transparent; border: 1px solid currentColor; color: inherit; border-radius: 6px; padding: 3px 9px; font-weight: 800; font-size: 12px; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    /* Live / Offline & Stock Search */
+    .hdr-actions { display: flex; align-items: center; gap: 8px; }
+    .net-pill { display: inline-flex; align-items: center; gap: 6px; background: var(--panel); border: 1px solid var(--border); color: var(--muted); border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 700; }
+    .net-pill.live { border-color: rgba(16,185,129,0.5); color: var(--green); background: rgba(16,185,129,0.09); }
+    .net-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .net-pill.live .net-dot { background: var(--green); box-shadow: 0 0 0 3px rgba(16,185,129,0.2); }
+
+    .stock-wrap { position: relative; display: flex; gap: 6px; }
+    .stock-wrap input { flex: 1; min-width: 0; }
+    .search-btn { background: var(--panel); border: 1px solid var(--border); color: var(--blue); border-radius: 9px; padding: 0 11px; font-size: 14px; flex-shrink: 0; }
+    .search-drop { position: absolute; top: calc(100% + 4px); left: 0; right: 0; background: var(--card); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 26px var(--shadow); z-index: 50; max-height: 230px; overflow-y: auto; display: none; }
+    .search-drop.open { display: block; }
+    .search-item { width: 100%; text-align: left; background: transparent; border: none; border-bottom: 1px solid var(--border); padding: 8px 11px; color: var(--text); display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12.5px; }
+    .search-item:last-child { border-bottom: none; }
+    .search-item:hover, .search-item:focus-visible { background: rgba(56,189,248,0.12); }
+    .search-sym { font-weight: 800; color: var(--blue); }
+    .search-name { color: var(--muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 210px; }
+    .exch-badge { font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 5px; background: var(--panel); border: 1px solid var(--border); color: var(--text); flex-shrink: 0; }
+    .search-msg { padding: 10px 12px; font-size: 12px; color: var(--muted); text-align: center; }
+
+    .live-box { background: var(--panel); border: 1px solid var(--border); border-radius: 11px; padding: 10px 12px; margin-bottom: 12px; }
+    .live-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+    .live-meta { font-size: 11.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .live-meta strong { color: var(--text); }
+    .live-controls { display: flex; align-items: center; gap: 6px; }
+    .live-controls select { width: auto; padding: 3px 7px; font-size: 11px; border-radius: 6px; }
+    .live-main { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .live-price-wrap { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+    .live-price { font-size: 20px; font-weight: 800; }
+    .live-chg { font-size: 12px; font-weight: 700; }
+    .live-actions { display: flex; gap: 5px; flex-wrap: wrap; }
+    .live-actions .mini-btn { padding: 5px 8px; font-size: 11px; }
+    .live-err { font-size: 11.5px; color: var(--gold); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .cmp-row { display: flex; gap: 5px; align-items: center; }
+    .cmp-row input { flex: 1; min-width: 0; }
   </style>
 </head>
 <body>
   <div class="container">
     <div class="header">
       <h1>INDmoney Real P&amp;L</h1>
-      <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" aria-label="Switch light or dark theme">☀</button>
+      <div class="hdr-actions">
+        <button class="net-pill live" id="liveToggleBtn" onclick="toggleLiveMode()" aria-pressed="true" title="Switch between Live NSE/BSE prices and Offline manual mode">
+          <span class="net-dot"></span><span id="liveToggleLbl">Live</span>
+        </button>
+        <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" aria-label="Switch light or dark theme">☀</button>
+      </div>
     </div>
 
     <!-- Period summary -->
@@ -171,7 +212,11 @@
       <div class="grid-2" style="grid-template-columns: 1.4fr 1fr;">
         <div class="field">
           <label for="stockInput">Stock</label>
-          <input list="popularStocks" id="stockInput" maxlength="20" autocomplete="off" placeholder="e.g. ADANIPOWER" oninput="onSymbolInput(this)" />
+          <div class="stock-wrap">
+            <input list="popularStocks" id="stockInput" maxlength="20" autocomplete="off" placeholder="e.g. RELIANCE or search NSE/BSE" oninput="onSymbolInput(this)" onkeydown="onSymbolKey(event)" />
+            <button class="search-btn" id="searchBtn" type="button" onclick="searchStockNow()" title="Search NSE / BSE stock &amp; fetch live price" aria-label="Search NSE or BSE stock">🔍</button>
+            <div class="search-drop" id="searchDrop" role="listbox" aria-label="NSE and BSE stock search results"></div>
+          </div>
           <datalist id="popularStocks">
             <option value="ADANIPOWER"><option value="TATAMOTORS"><option value="RELIANCE"><option value="HDFCBANK"><option value="INFY"><option value="TCS"><option value="SBIN"><option value="ICICIBANK"><option value="BHARTIARTL"><option value="ITC"><option value="TATASTEEL"><option value="ZOMATO"><option value="BEL"><option value="HAL"><option value="IRFC">
           </datalist>
@@ -187,6 +232,21 @@
       <div class="btn-row">
         <button class="mini-btn" onclick="duplicateTrade()">Duplicate</button>
         <button class="del-btn" onclick="deleteStock()">Remove trade</button>
+      </div>
+
+      <div class="live-box" id="liveQuoteBox">
+        <div class="live-top">
+          <div class="live-meta" id="liveMeta">Type a stock name or symbol to fetch live NSE/BSE price.</div>
+          <div class="live-controls">
+            <select id="liveExchSel" aria-label="Live quote exchange" onchange="onLiveExchChange(this.value)">
+              <option value="NSE">NSE</option>
+              <option value="BSE">BSE</option>
+            </select>
+            <button class="mini-btn" id="liveAutoBtn" type="button" onclick="toggleAutoRefresh()" aria-pressed="false" title="Auto-refresh every 30 seconds">Auto 30s</button>
+            <button class="mini-btn" id="liveRefreshBtn" type="button" onclick="fetchCurrentQuote(true)">↻ Fetch</button>
+          </div>
+        </div>
+        <div id="liveBody"></div>
       </div>
 
       <div id="errBox" class="err-note" style="display:none;" role="alert"></div>
@@ -260,7 +320,10 @@
         <div class="sim-title">Unsold <strong id="simOpenQty" style="color:var(--blue);">0</strong> — sell it at:</div>
         <div class="field">
           <label for="cmpInput">Price / CMP (₹)</label>
-          <input type="number" inputmode="decimal" id="cmpInput" step="0.05" min="0" oninput="onCmpInput(this)" />
+          <div class="cmp-row">
+            <input type="number" inputmode="decimal" id="cmpInput" step="0.05" min="0" oninput="onCmpInput(this)" />
+            <button class="mini-btn" id="cmpLiveBtn" type="button" onclick="fetchCurrentQuote(true, true)" title="Fetch live CMP">↻</button>
+          </div>
         </div>
         <div class="field" id="fExitDate">
           <label for="exitDateInput">Sell date</label>
@@ -336,6 +399,11 @@
         <div class="muted-note">Defaults are editable assumptions. Please verify against INDmoney’s current charge sheet; changing a value recalculates everything.</div>
         <div class="rate-grid" id="rateGrid"></div>
         <div class="tool-row"><button class="mini-btn" onclick="resetRates()">Restore default rates</button></div>
+        <div class="rc-title" style="margin-top:10px;">Live price proxy URL (for Android / anywhere)</div>
+        <div class="muted-note">Optional: paste your free Cloudflare Worker URL so Live prices work on Android &amp; desktop without running a .bat file.</div>
+        <div class="field" style="margin-top:6px;">
+          <input type="url" id="proxyUrlInput" placeholder="https://your-worker.workers.dev/?url=" oninput="setCustomProxy(this.value)" />
+        </div>
       </div>
     </details>
   </div>
@@ -462,7 +530,7 @@
       return cleanStock({ id: uid(), symbol: '', type: 'INTRADAY', mode: 'SIMPLE', cmp: 0, tax: false, buys: [{ date: localDate() }], sells: [] });
     }
 
-    let stocks = [], rates = { ...DEFAULT_RATES }, range = 'today', theme = 'dark', activeId = null;
+    let stocks = [], rates = { ...DEFAULT_RATES }, range = 'today', theme = 'dark', activeId = null, liveMode = true, customProxy = '';
 
     function loadState() {
       let data = null;
@@ -482,6 +550,8 @@
         }
         if (RANGE_LABEL[data.range]) range = data.range;
         if (data.theme === 'light') theme = 'light';
+        if (typeof data.liveMode === 'boolean') liveMode = data.liveMode;
+        if (typeof data.customProxy === 'string') customProxy = data.customProxy.trim();
         if (Number(data.activeId)) activeId = Number(data.activeId);
       }
       if (!stocks.length) stocks = [newTrade()];
@@ -490,7 +560,7 @@
     let saveWarned = false;
     function save() {
       try {
-        localStorage.setItem(KEY, JSON.stringify({ v: 2, stocks, rates, range, theme, activeId }));
+        localStorage.setItem(KEY, JSON.stringify({ v: 2, stocks, rates, range, theme, activeId, liveMode, customProxy }));
       } catch (e) {
         if (!saveWarned) { saveWarned = true; toast('Could not save in this browser – use Backup (JSON) to keep your data.'); }
       }
@@ -763,7 +833,7 @@
       const pos = el.selectionStart;
       const v = cleanSym(el.value);
       if (v !== el.value) { el.value = v; try { el.setSelectionRange(pos, pos); } catch (e) { /* ignore */ } }
-      s.symbol = v; save(); renderLite();
+      s.symbol = v; save(); renderLite(); renderLiveQuoteBox(); if (liveMode) scheduleStockSearch(v);
     }
     function onCmpInput(el) {
       const s = cur(); if (!s) return;
@@ -932,6 +1002,8 @@
     // Rebuilds input fields (only on structural changes, so typing never loses the cursor)
     function renderForm(s) {
       $('stockInput').value = s.symbol;
+      $('liveExchSel').value = s.buys[0]?.exch || 'NSE';
+      renderLiveQuoteBox();
       $('typeSelect').value = s.type;
       $('cmpInput').value = s.cmp || '';
       $('exitDateInput').value = exitDateOf(s);
@@ -1175,9 +1247,306 @@ ${body}
       renderRateInputs(); renderRateLabels(); save(); renderAll(); toast('All data cleared', snap);
     }
 
+    /* ================= Live NSE/BSE Quotes & Search ================= */
+    const quoteCache = {};
+    let searchTimer = null, searchSeq = 0, autoTimer = null, autoRefresh = false;
+
+    function setCustomProxy(val) {
+      customProxy = String(val || '').trim();
+      save();
+    }
+
+    function buildProxyUrl(base, targetUrl) {
+      const enc = encodeURIComponent(targetUrl);
+      if (base.includes('?')) return `${base}${base.endsWith('=') || base.endsWith('?') ? '' : '&url='}${enc}`;
+      return `${base.replace(/\/+$/, '')}/?url=${enc}`;
+    }
+
+    async function fetchViaProxy(targetUrl) {
+      const list = [];
+      if (customProxy) list.push({ make: u => buildProxyUrl(customProxy, u), ms: 5500 });
+      list.push({ make: u => `http://127.0.0.1:8765/proxy?url=${encodeURIComponent(u)}`, ms: 2000 });
+      list.push({ make: u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`, ms: 4000 });
+
+      let lastErr = null;
+      for (const p of list) {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), p.ms);
+        try {
+          const res = await fetch(p.make(targetUrl), { signal: ctrl.signal });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return await res.json();
+        } catch (e) {
+          lastErr = e;
+        } finally {
+          clearTimeout(tid);
+        }
+      }
+      throw lastErr || new Error('Network unavailable');
+    }
+
+    function applyLiveModeUI() {
+      const btn = $('liveToggleBtn');
+      btn.classList.toggle('live', liveMode);
+      btn.setAttribute('aria-pressed', String(liveMode));
+      set('liveToggleLbl', liveMode ? 'Live' : 'Offline');
+      if ($('proxyUrlInput')) $('proxyUrlInput').value = customProxy;
+      $('searchBtn').style.display = liveMode ? 'inline-flex' : 'none';
+      $('liveQuoteBox').style.display = liveMode ? 'block' : 'none';
+      $('cmpLiveBtn').style.display = liveMode ? 'inline-block' : 'none';
+      const inp = $('stockInput');
+      if (liveMode) {
+        inp.removeAttribute('list');
+        inp.placeholder = 'e.g. RELIANCE or search NSE/BSE';
+      } else {
+        inp.setAttribute('list', 'popularStocks');
+        inp.placeholder = 'e.g. ADANIPOWER';
+      }
+    }
+
+    function toggleLiveMode() {
+      liveMode = !liveMode;
+      if (!liveMode) {
+        closeSearchDrop();
+        if (autoRefresh) toggleAutoRefresh();
+      }
+      save();
+      applyLiveModeUI();
+      renderLiveQuoteBox();
+      toast(liveMode ? 'Live NSE/BSE mode enabled' : 'Offline mode — manual prices');
+    }
+
+    function closeSearchDrop() {
+      const d = $('searchDrop');
+      d.classList.remove('open');
+      d.innerHTML = '';
+    }
+
+    function onSymbolKey(e) {
+      if (e.key === 'Escape') { closeSearchDrop(); return; }
+      if (e.key === 'Enter' && liveMode) { e.preventDefault(); searchStockNow(); }
+    }
+
+    function scheduleStockSearch(q) {
+      clearTimeout(searchTimer);
+      if (!liveMode || !q || q.length < 2) { closeSearchDrop(); return; }
+      searchTimer = setTimeout(() => runStockSearch(q), 350);
+    }
+
+    function searchStockNow() {
+      if (!liveMode) return;
+      const q = cleanSym($('stockInput').value);
+      if (!q) { toast('Type a stock name or symbol first.'); $('stockInput').focus(); return; }
+      runStockSearch(q);
+    }
+
+    async function runStockSearch(q) {
+      const seq = ++searchSeq;
+      const drop = $('searchDrop');
+      drop.innerHTML = '<div class="search-msg">Searching NSE / BSE…</div>';
+      drop.classList.add('open');
+      try {
+        const url = `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=10&newsCount=0`;
+        const data = await fetchViaProxy(url);
+        if (seq !== searchSeq || !liveMode) return;
+        const list = (data?.quotes || []).filter(x => x.symbol && (x.symbol.endsWith('.NS') || x.symbol.endsWith('.BO'))).slice(0, 8);
+        if (!list.length) {
+          drop.innerHTML = `<div class="search-msg">No NSE/BSE match for “${esc(q)}”. You can still click ↻ Fetch to try directly.</div>`;
+          return;
+        }
+        drop.innerHTML = list.map(item => {
+          const isBse = item.symbol.endsWith('.BO');
+          const exch = isBse ? 'BSE' : 'NSE';
+          const sym = item.symbol.replace(/\.(NS|BO)$/, '');
+          const name = item.shortname || item.longname || '';
+          return `<button type="button" class="search-item" role="option" onclick="selectSearchResult('${esc(sym)}','${exch}')">
+            <span style="min-width:0;"><span class="search-sym">${esc(sym)}</span> <span class="search-name">${esc(name)}</span></span>
+            <span class="exch-badge">${exch}</span>
+          </button>`;
+        }).join('');
+      } catch (e) {
+        if (seq !== searchSeq) return;
+        drop.innerHTML = '<div class="search-msg">Live server not reachable — run <strong>Start Live P&amp;L.bat</strong> for instant NSE/BSE prices, or switch to Offline.</div>';
+      }
+    }
+
+    function selectSearchResult(sym, exch) {
+      const s = cur(); if (!s) return;
+      s.symbol = cleanSym(sym);
+      if (s.mode === 'SIMPLE') {
+        s.buys.forEach(b => { b.exch = exch; });
+        s.sells.forEach(sl => { sl.exch = exch; });
+      } else if (s.buys[0]) {
+        s.buys[0].exch = exch;
+      }
+      $('liveExchSel').value = exch;
+      closeSearchDrop();
+      save();
+      renderAll();
+      fetchCurrentQuote(true);
+    }
+
+    function onLiveExchChange(exch) {
+      const s = cur();
+      if (s && s.mode === 'SIMPLE') {
+        s.buys.forEach(b => { b.exch = exch; });
+        s.sells.forEach(sl => { sl.exch = exch; });
+        save(); renderAll();
+      }
+      if (s && s.symbol) fetchCurrentQuote(true);
+    }
+
+    function quoteKey(sym, exch) { return `${sym}.${exch === 'BSE' ? 'BO' : 'NS'}`; }
+
+    async function fetchCurrentQuote(force = false, applyToCmp = false) {
+      if (!liveMode) return;
+      const s = cur();
+      if (!s || !s.symbol) {
+        if (force) toast('Enter a stock symbol first (e.g. RELIANCE).');
+        return;
+      }
+      const exch = $('liveExchSel').value || s.buys[0]?.exch || 'NSE';
+      const ticker = quoteKey(s.symbol, exch);
+      const cached = quoteCache[ticker];
+      if (!force && cached && cached.price && Date.now() - cached.ts < 15000) {
+        if (applyToCmp) applyLivePrice('cmp');
+        renderLiveQuoteBox();
+        return;
+      }
+      quoteCache[ticker] = { ...(cached || {}), loading: true, err: '' };
+      renderLiveQuoteBox();
+      try {
+        const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1m&range=1d`;
+        const data = await fetchViaProxy(url);
+        const meta = data?.chart?.result?.[0]?.meta;
+        const price = Number(meta?.regularMarketPrice);
+        if (!Number.isFinite(price) || price <= 0) throw new Error('Symbol not found');
+        const prev = Number(meta?.chartPreviousClose ?? meta?.previousClose);
+        const chg = Number.isFinite(prev) && prev > 0 ? price - prev : 0;
+        const chgPct = Number.isFinite(prev) && prev > 0 ? (chg / prev) * 100 : 0;
+        quoteCache[ticker] = {
+          sym: s.symbol, exch, price, prevClose: prev, change: chg, changePct: chgPct,
+          name: meta?.shortName || s.symbol, ts: Date.now(),
+          time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+          loading: false, err: ''
+        };
+        const m = calcMetrics(s);
+        if (applyToCmp || (m.openQty > 0 && !s.cmp)) {
+          s.cmp = r2(price);
+          $('cmpInput').value = s.cmp;
+          save();
+          renderLite();
+        }
+      } catch (e) {
+        quoteCache[ticker] = {
+          ...(quoteCache[ticker] || {}),
+          loading: false,
+          err: `Could not fetch ${ticker} (check symbol/exchange or network).`
+        };
+      }
+      renderLiveQuoteBox();
+    }
+
+    function applyLivePrice(target) {
+      const s = cur(); if (!s || !s.symbol) return;
+      const exch = $('liveExchSel').value || s.buys[0]?.exch || 'NSE';
+      const q = quoteCache[quoteKey(s.symbol, exch)];
+      if (!q || !q.price) { fetchCurrentQuote(true, target === 'cmp'); return; }
+      const p = r2(q.price);
+      if (target === 'cmp') {
+        s.cmp = p;
+        $('cmpInput').value = p;
+        save(); renderLite();
+        toast(`CMP set to ₹${p.toFixed(2)}`);
+      } else if (target === 'buy') {
+        if (s.mode === 'SIMPLE') {
+          $('sBuyPrice').value = p;
+          syncFromSimple();
+        } else if (s.buys.length) {
+          s.buys[s.buys.length - 1].price = p;
+          save(); renderAll();
+        }
+        toast(`Buy price set to ₹${p.toFixed(2)}`);
+      } else if (target === 'sell') {
+        if (s.mode === 'SIMPLE') {
+          $('sSellPrice').value = p;
+          syncFromSimple();
+        } else {
+          if (s.sells.length) s.sells[s.sells.length - 1].price = p;
+          else {
+            const open = calcMetrics(s).openQty;
+            s.sells.push({ id: uid(), qty: open || 1, price: p, exch, date: s.type === 'INTRADAY' ? intradayDate(s) : localDate() });
+          }
+          save(); renderAll();
+        }
+        toast(`Sell price set to ₹${p.toFixed(2)}`);
+      }
+    }
+
+    function toggleAutoRefresh() {
+      autoRefresh = !autoRefresh;
+      clearInterval(autoTimer);
+      if (autoRefresh && liveMode) {
+        fetchCurrentQuote(true);
+        autoTimer = setInterval(() => { if (liveMode && cur()?.symbol) fetchCurrentQuote(true); }, 30000);
+      }
+      const btn = $('liveAutoBtn');
+      btn.setAttribute('aria-pressed', String(autoRefresh));
+      btn.style.borderColor = autoRefresh ? 'var(--green)' : '';
+      btn.style.color = autoRefresh ? 'var(--green)' : '';
+    }
+
+    function renderLiveQuoteBox() {
+      if (!liveMode) return;
+      const s = cur();
+      const metaEl = $('liveMeta'), bodyEl = $('liveBody');
+      if (!s || !s.symbol) {
+        metaEl.innerHTML = 'Type a stock name (e.g. <strong>TATA</strong>, <strong>RELIANCE</strong>) to search NSE/BSE.';
+        bodyEl.innerHTML = '';
+        return;
+      }
+      const exch = $('liveExchSel').value || s.buys[0]?.exch || 'NSE';
+      const ticker = quoteKey(s.symbol, exch);
+      const q = quoteCache[ticker];
+      if (!q) {
+        metaEl.innerHTML = `<strong>${esc(s.symbol)}</strong> · ${exch} · Tap <strong>↻ Fetch</strong> for live price`;
+        bodyEl.innerHTML = '';
+        return;
+      }
+      if (q.loading) {
+        metaEl.innerHTML = `<strong>${esc(s.symbol)}</strong> · ${exch} · Fetching live price…`;
+        return;
+      }
+      if (q.err) {
+        metaEl.innerHTML = `<strong>${esc(s.symbol)}</strong> · ${exch}`;
+        bodyEl.innerHTML = `<div class="live-err"><span>⚠ ${esc(q.err)}</span><span><button class="mini-btn" type="button" onclick="fetchCurrentQuote(true)">Retry</button> <button class="mini-btn" type="button" onclick="toggleLiveMode()">Go Offline</button></span></div>`;
+        return;
+      }
+      metaEl.innerHTML = `<strong>${esc(q.sym)}</strong> · ${esc(q.exch)} · Updated ${esc(q.time)}`;
+      const chgCls = q.change > 0 ? 'pos' : q.change < 0 ? 'neg' : '';
+      const chgStr = `${q.change >= 0 ? '+' : '−'}₹${Math.abs(q.change).toFixed(2)} (${q.change >= 0 ? '+' : ''}${q.changePct.toFixed(2)}%)`;
+      const showCmpBtn = calcMetrics(s).openQty > 0;
+      bodyEl.innerHTML = `<div class="live-main">
+        <div class="live-price-wrap">
+          <span class="live-price">₹${q.price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+          <span class="live-chg ${chgCls}">${chgStr}</span>
+        </div>
+        <div class="live-actions">
+          ${showCmpBtn ? `<button class="mini-btn" type="button" onclick="applyLivePrice('cmp')" title="Use as current market price">→ CMP</button>` : ''}
+          <button class="mini-btn" type="button" onclick="applyLivePrice('buy')" title="Fill Buy price">→ Buy</button>
+          <button class="mini-btn" type="button" onclick="applyLivePrice('sell')" title="Fill Sell price">→ Sell</button>
+        </div>
+      </div>`;
+    }
+
+    document.addEventListener('click', e => {
+      if (!e.target.closest('.stock-wrap')) closeSearchDrop();
+    });
+
     /* ================= Init ================= */
     loadState();
     applyTheme();
+    applyLiveModeUI();
     renderRateInputs();
     renderRateLabels();
     renderAll();
