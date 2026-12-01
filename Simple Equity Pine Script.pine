@@ -1,0 +1,473 @@
+//@version=5
+indicator("INDmoney Master Visual Pattern & Equity Suite (Production)", shorttitle="IND Master Visual", overlay=true, max_lines_count=150, max_labels_count=150)
+
+// ============================================================================
+// 1. BEGINNER-FRIENDLY INPUTS & CONFIGURATION
+// ============================================================================
+grp_trade = "1. Cash Equity Trade Engine (Delivery / Intraday)"
+emaFastLen   = input.int(20, "Bounce Support Line (20 EMA)", minval=5, maxval=50, group=grp_trade)
+emaTrendLen  = input.int(50, "Big Trend Filter (50 EMA)", minval=20, maxval=200, group=grp_trade)
+atrPeriod    = input.int(10, "Supertrend Sensitivity", minval=5, maxval=30, group=grp_trade)
+factor       = input.float(3.0, "Supertrend Multiplier", minval=1.0, maxval=6.0, step=0.1, group=grp_trade)
+riskReward   = input.float(2.0, "Reward-to-Risk Ratio (Target)", minval=1.0, maxval=5.0, step=0.5, group=grp_trade)
+slAtrMult    = input.float(1.5, "Stop-Loss ATR Distance", minval=0.5, maxval=4.0, step=0.1, group=grp_trade)
+maxAdds      = input.int(2, "Max Averaging (ADD / AVG) Dips", minval=0, maxval=3, group=grp_trade)
+htfRes       = input.timeframe("60", "Higher Timeframe Confirmation (1H)", group=grp_trade)
+
+grp_pat   = "2. Textbook Visual Pattern Diagrams (Active Setup Only)"
+showPatterns = input.bool(true, "Draw Active Chart Pattern Diagram on Screen", group=grp_pat)
+pivotLen     = input.int(4, "Swing Corner Sensitivity (Left/Right Bars)", minval=2, maxval=10, group=grp_pat)
+flagLookback = input.int(6, "Flag Consolidation Bars", minval=4, maxval=12, group=grp_pat)
+srLookback   = input.int(25, "Support & Resistance Window", minval=15, maxval=60, group=grp_pat)
+
+grp_cdl   = "3. Candlestick Reversal Markers (Tiny Non-Overlapping)"
+showCandles  = input.bool(true, "Show Key Candlestick Clues (Hammer, Engulfing, Star)", group=grp_cdl)
+
+grp_dash  = "4. Top-Center Beginner Learning Dashboard"
+showDash     = input.bool(true, "Show Learning Dashboard", group=grp_dash)
+dashSizeOpt  = input.string("Small", "Dashboard Font Size", options=["Tiny", "Small", "Normal"], group=grp_dash)
+
+// ============================================================================
+// 2. CORE TREND, MOMENTUM & MULTI-TIMEFRAME ENGINE
+// ============================================================================
+ema20  = ta.ema(close, emaFastLen)
+ema50  = ta.ema(close, emaTrendLen)
+atr14  = ta.atr(14)
+rsi14  = ta.rsi(close, 14)
+
+// Supertrend (direction < 0 means Bullish)
+[supertrendVal, stDir] = ta.supertrend(factor, atrPeriod)
+isStBull = stDir < 0
+
+// Non-Repainting 1-Hour Multi-Timeframe Alignment
+[htfClose, htfEma50] = request.security(syminfo.tickerid, htfRes, [close[1], ta.ema(close, emaTrendLen)[1]], lookahead=barmerge.lookahead_on)
+is1HrBullish = htfClose > htfEma50
+
+// ADX Trend Power
+[diPlus, diMinus, adxVal] = ta.dmi(14, 14)
+trendPowerPct = math.min(100, math.round((adxVal / 45.0) * 100))
+
+// Volume Analysis
+avgVol20  = ta.sma(volume, 20)
+isHighVol = volume > (avgVol20 * 1.25)
+
+// Safe Buy Zone = Short-Term Supertrend Up + Price Above 50 EMA
+safeZone = isStBull and close > ema50
+fullBull = safeZone and is1HrBullish
+
+// ============================================================================
+// 3. LONG-ONLY EQUITY TRADE & AVERAGING STATE MACHINE
+// ============================================================================
+var bool  inTrade      = false
+var float avgEntry     = na
+var float totalUnits   = 0.0
+var float slPrice      = na
+var float tpPrice      = na
+var int   addCount     = 0
+var int   entryBar     = na
+var int   lastActionBar = -999
+
+bool trigBuy        = false
+bool trigAdd        = false
+bool trigBookProfit = false
+bool trigExitSL     = false
+
+// --- A. Exit Logic (Checked First While Inside a Trade) ---
+if inTrade
+    if high >= tpPrice
+        trigBookProfit := true
+        inTrade        := false
+        avgEntry       := na
+        totalUnits     := 0.0
+        slPrice        := na
+        tpPrice        := na
+        addCount       := 0
+    else if low <= slPrice or not safeZone
+        trigExitSL     := true
+        inTrade        := false
+        avgEntry       := na
+        totalUnits     := 0.0
+        slPrice        := na
+        tpPrice        := na
+        addCount       := 0
+
+// --- B. Initial BUY Signal (Triggers Once When Entering Confirmed Uptrend) ---
+bool freshUptrend = fullBull and not fullBull[1]
+bool bounceReentry = fullBull and not inTrade and not trigBookProfit and not trigExitSL and (bar_index - lastActionBar >= 4) and low <= ema20 * 1.004 and close > ema20 and close > open and isHighVol
+
+if not inTrade and not trigBookProfit and not trigExitSL
+    if freshUptrend or bounceReentry
+        trigBuy       := true
+        inTrade       := true
+        avgEntry      := close
+        totalUnits    := 1.0
+        addCount      := 0
+        entryBar      := bar_index
+        lastActionBar := bar_index
+        float risk    = math.max(atr14 * slAtrMult, close * 0.005)
+        slPrice       := close - risk
+        tpPrice       := close + (risk * riskReward)
+
+// --- C. ADD / AVG Signal (Buy Healthy Pullback Dips to 20 EMA) ---
+bool dipToEma20 = low <= (ema20 * 1.003) and close > ema20 and close > open and close[1] <= ema20[1] * 1.005
+bool safeBuffer = close > (slPrice + atr14 * 0.25)
+
+if inTrade and not trigBuy and addCount < maxAdds and (bar_index - lastActionBar >= 3)
+    if fullBull and dipToEma20 and safeBuffer
+        trigAdd       := true
+        addCount      += 1
+        lastActionBar := bar_index
+        avgEntry      := ((avgEntry * totalUnits) + close) / (totalUnits + 1.0)
+        totalUnits    += 1.0
+        float newRisk = math.max(avgEntry - slPrice, atr14 * 0.8)
+        tpPrice       := avgEntry + (newRisk * riskReward)
+
+// ============================================================================
+// 4. SWING PIVOT ENGINE (FOUNDATION FOR ALL TEXTBOOK DIAGRAMS)
+// ============================================================================
+// Finds clean turning points (peaks & valleys) on the chart
+ph = ta.pivothigh(high, pivotLen, pivotLen)
+pl = ta.pivotlow(low, pivotLen, pivotLen)
+
+// Store the last 3 Swing Highs (Peaks)
+var float ph1 = na, var int ph1Bar = na
+var float ph2 = na, var int ph2Bar = na
+var float ph3 = na, var int ph3Bar = na
+
+if not na(ph)
+    ph3 := ph2, ph3Bar := ph2Bar
+    ph2 := ph1, ph2Bar := ph1Bar
+    ph1 := ph,  ph1Bar := bar_index - pivotLen
+
+// Store the last 3 Swing Lows (Valleys)
+var float pl1 = na, var int pl1Bar = na
+var float pl2 = na, var int pl2Bar = na
+var float pl3 = na, var int pl3Bar = na
+
+if not na(pl)
+    pl3 := pl2, pl3Bar := pl2Bar
+    pl2 := pl1, pl2Bar := pl1Bar
+    pl1 := pl,  pl1Bar := bar_index - pivotLen
+
+// Recent Floor & Ceiling (Excluding current bar so breakouts are crisp)
+supportLvl    = ta.lowest(low[1], srLookback)
+resistanceLvl = ta.highest(high[1], srLookback)
+
+// ============================================================================
+// 5. MULTI-PATTERN DETECTION LOGIC (6 CLASSIC TEXTBOOK SETUPS)
+// ============================================================================
+// --- Pattern 1: Bullish Flag (Sharp Pole Up + Tight Parallel Pullback Channel) ---
+int   poleLen    = 6
+int   poleStartX = bar_index - (flagLookback + poleLen)
+int   poleTopX   = bar_index - flagLookback
+float poleLow    = ta.lowest(low[flagLookback], poleLen)
+float poleHigh   = ta.highest(high[flagLookback], poleLen)
+float poleHeight = poleHigh - poleLow
+
+float flagTopStart = ta.highest(high, 3)[flagLookback - 2]
+float flagTopEnd   = ta.highest(high, 3)
+float flagBotStart = ta.lowest(low, 3)[flagLookback - 2]
+float flagBotEnd   = ta.lowest(low, 3)
+
+bool patBullFlag = (poleHeight > atr14 * 2.2) and (flagTopEnd <= flagTopStart) and (flagBotEnd > poleLow + poleHeight * 0.45) and (bar_index > flagLookback + poleLen + 6)
+
+// --- Pattern 2: Double Bottom ("W" Shape - Two Matching Lows + Neckline) ---
+bool validWSpacing = not na(pl1Bar) and not na(pl2Bar) and (pl1Bar - pl2Bar >= 5) and (pl1Bar - pl2Bar <= 35) and (bar_index - pl1Bar <= 15)
+bool validWLevel   = validWSpacing and math.abs(pl1 - pl2) <= (atr14 * 0.75)
+int  wMidBar       = validWLevel ? math.round((pl2Bar + pl1Bar) / 2) : bar_index
+float wNeckPrice   = validWLevel ? ta.highest(high, math.max(1, pl1Bar - pl2Bar))[bar_index - pl1Bar] : high
+bool patDoubleBot  = validWLevel and (wNeckPrice > math.max(pl1, pl2) + atr14 * 1.2) and (close >= math.min(pl1, pl2))
+
+// --- Pattern 3: Double Top ("M" Shape - Two Matching Highs + Neckline) ---
+bool validMSpacing = not na(ph1Bar) and not na(ph2Bar) and (ph1Bar - ph2Bar >= 5) and (ph1Bar - ph2Bar <= 35) and (bar_index - ph1Bar <= 15)
+bool validMLevel   = validMSpacing and math.abs(ph1 - ph2) <= (atr14 * 0.75)
+int  mMidBar       = validMLevel ? math.round((ph2Bar + ph1Bar) / 2) : bar_index
+float mNeckPrice   = validMLevel ? ta.lowest(low, math.max(1, ph1Bar - ph2Bar))[bar_index - ph1Bar] : low
+bool patDoubleTop  = validMLevel and (mNeckPrice < math.min(ph1, ph2) - atr14 * 1.2) and (close <= math.max(ph1, ph2))
+
+// --- Pattern 4: Ascending Triangle (Flat Ceiling Resistance + Rising Higher Lows) ---
+bool validTriSpacing = not na(ph1Bar) and not na(ph2Bar) and not na(pl1Bar) and not na(pl2Bar) and (bar_index - math.min(ph1Bar, pl1Bar) <= 15)
+bool flatCeiling     = validTriSpacing and math.abs(ph1 - ph2) <= (atr14 * 0.5) and (ph1Bar - ph2Bar >= 5)
+bool risingFloor     = validTriSpacing and (pl1 > pl2 + atr14 * 0.5) and (pl1Bar - pl2Bar >= 4)
+bool patAscTriangle  = flatCeiling and risingFloor and close > pl1
+
+// --- Pattern 5: Rising Trend Channel (Higher Highs + Higher Lows) ---
+bool validChanSpacing = not na(ph1Bar) and not na(ph2Bar) and not na(pl1Bar) and not na(pl2Bar) and (bar_index - math.min(ph1Bar, pl1Bar) <= 15)
+bool patRisingChan    = validChanSpacing and (ph1 > ph2 + atr14 * 0.6) and (pl1 > pl2 + atr14 * 0.6) and (ph1Bar > ph2Bar) and (pl1Bar > pl2Bar)
+
+// --- Pattern 6: Cup & Handle (Rounded Bowl Base + Small Right-Side Handle Dip) ---
+int   cupLen      = 24
+int   handleLen   = 5
+float cupLeftRim  = ta.highest(high[cupLen - 3], 4)
+float cupRightRim = ta.highest(high[handleLen], 4)
+float cupBottom   = ta.lowest(low[handleLen], cupLen - handleLen)
+float cupMidLow   = ta.lowest(low[math.round(cupLen / 2)], 4)
+float cupDepth    = math.min(cupLeftRim, cupRightRim) - cupBottom
+float handleLow   = ta.lowest(low, handleLen)
+bool  patCupHandle = (cupDepth > atr14 * 2.5) and (math.abs(cupLeftRim - cupRightRim) <= atr14 * 0.8) and (cupMidLow <= cupBottom + cupDepth * 0.25) and (handleLow > cupBottom + cupDepth * 0.55) and (close >= handleLow)
+
+// ============================================================================
+// 6. TEXTBOOK DIAGRAM RENDERER (DRAWS ONLY 1 ACTIVE SETUP - ZERO CLUTTER)
+// ============================================================================
+// Pre-allocated drawing slots so older diagrams are deleted automatically
+var line  dLine1 = na, var line  dLine2 = na, var line  dLine3 = na
+var line  dLine4 = na, var line  dLine5 = na, var line  dLine6 = na
+var line  dLine7 = na, var line  dLine8 = na
+var label dLbl1  = na, var label dLbl2  = na, var label dLbl3  = na
+var label dLbl4  = na, var label dLbl5  = na
+
+// Track active pattern name & beginner meaning for the Dashboard
+var string activePatName    = "Range / Support & Resistance"
+var string activePatMeaning = "Buy near green Floor, book near red Ceiling"
+
+if barstate.islast
+    // 1. Wipe all previous diagram lines & labels cleanly
+    line.delete(dLine1), line.delete(dLine2), line.delete(dLine3), line.delete(dLine4)
+    line.delete(dLine5), line.delete(dLine6), line.delete(dLine7), line.delete(dLine8)
+    label.delete(dLbl1), label.delete(dLbl2), label.delete(dLbl3), label.delete(dLbl4), label.delete(dLbl5)
+
+    if showPatterns
+        // PRIORITY 1: BULLISH FLAG PATTERN (Matches your exact textbook illustration)
+        if patBullFlag
+            activePatName    := "Bullish Flag Pattern"
+            activePatMeaning := "Strong surge + healthy rest; breakout targets +Pole Height"
+            float projTarget  = flagTopEnd + poleHeight
+
+            // Previous Breakout Base Line
+            dLine1 := line.new(poleStartX - 6, poleLow, poleStartX + 4, poleLow, color=#FF5252, width=2)
+            dLbl1  := label.new(poleStartX - 6, poleLow, "Previous Breakout Level", style=label.style_label_down, color=color.new(#FF5252, 85), textcolor=#FF5252, size=size.tiny)
+
+            // Flag Pole Line
+            dLine2 := line.new(poleStartX, poleLow, poleTopX, flagTopStart, color=color.new(#FF5252, 25), width=2)
+
+            // Parallel Flag Channel (Red Resistance & Green Support)
+            dLine3 := line.new(poleTopX, flagTopStart, bar_index + 2, flagTopEnd, color=#FF5252, width=2)
+            dLine4 := line.new(poleTopX, flagBotStart, bar_index + 2, flagBotEnd, color=#00E676, width=2)
+            dLbl2  := label.new(bar_index + 2, flagTopEnd, "Resistance", style=label.style_label_left, color=color.new(#FF5252, 85), textcolor=#FF5252, size=size.tiny)
+            dLbl3  := label.new(bar_index + 2, flagBotEnd, "Support", style=label.style_label_left, color=color.new(#00E676, 85), textcolor=#00E676, size=size.tiny)
+
+            // Projected Target Dashed Line + Height Arrow
+            dLine5 := line.new(poleTopX, projTarget, bar_index + 6, projTarget, color=#00E676, width=2, style=line.style_dashed)
+            dLine6 := line.new(bar_index + 4, flagTopEnd, bar_index + 4, projTarget, color=#00E676, width=1, style=line.style_arrow_right)
+            dLbl4  := label.new(bar_index + 6, projTarget, "Projected Target ₹" + str.tostring(projTarget, "#.##"), style=label.style_label_left, color=color.new(#00E676, 20), textcolor=color.black, size=size.tiny)
+
+            // Diagram Title
+            dLbl5  := label.new(math.round((poleTopX + bar_index) / 2), flagBotEnd - (atr14 * 1.3), "Bullish Flag Pattern", style=label.style_none, textcolor=#29B6F6, size=size.normal)
+
+        // PRIORITY 2: DOUBLE BOTTOM ("W" REVERSAL DIAGRAM)
+        else if patDoubleBot
+            activePatName    := "Double Bottom (W Pattern)"
+            activePatMeaning := "Price bounced twice off floor; break above Neckline = Bullish"
+            float wBase       = math.min(pl1, pl2)
+            float wHeight     = wNeckPrice - wBase
+            float projTarget  = wNeckPrice + wHeight
+
+            // W-Shape Zig-Zag Lines
+            dLine1 := line.new(pl2Bar - 4, wNeckPrice, pl2Bar, pl2, color=#00E676, width=2)
+            dLine2 := line.new(pl2Bar, pl2, wMidBar, wNeckPrice, color=#00E676, width=2)
+            dLine3 := line.new(wMidBar, wNeckPrice, pl1Bar, pl1, color=#00E676, width=2)
+            dLine4 := line.new(pl1Bar, pl1, bar_index + 1, math.max(close, pl1 + wHeight * 0.5), color=#00E676, width=2)
+
+            // Neckline Breakout & Projected Target
+            dLine5 := line.new(pl2Bar - 3, wNeckPrice, bar_index + 4, wNeckPrice, color=#FFD54F, width=2, style=line.style_dashed)
+            dLine6 := line.new(bar_index, projTarget, bar_index + 5, projTarget, color=#00E676, width=2, style=line.style_dashed)
+            dLbl1  := label.new(pl2Bar, pl2, "Bottom 1", style=label.style_label_up, color=color.new(#00E676, 80), textcolor=#00E676, size=size.tiny)
+            dLbl2  := label.new(pl1Bar, pl1, "Bottom 2", style=label.style_label_up, color=color.new(#00E676, 80), textcolor=#00E676, size=size.tiny)
+            dLbl3  := label.new(bar_index + 4, wNeckPrice, "Neckline ₹" + str.tostring(wNeckPrice, "#.##"), style=label.style_label_left, color=color.new(#FFD54F, 80), textcolor=#FFD54F, size=size.tiny)
+            dLbl4  := label.new(bar_index + 5, projTarget, "Target ₹" + str.tostring(projTarget, "#.##"), style=label.style_label_left, color=color.new(#00E676, 20), textcolor=color.black, size=size.tiny)
+            dLbl5  := label.new(wMidBar, wBase - atr14 * 1.2, "Double Bottom (W)", style=label.style_none, textcolor=#00E676, size=size.normal)
+
+        // PRIORITY 3: DOUBLE TOP ("M" WARNING DIAGRAM)
+        else if patDoubleTop
+            activePatName    := "Double Top (M Pattern)"
+            activePatMeaning := "Buyers failed twice at ceiling; protect profits / avoid new buy"
+            float mPeak       = math.max(ph1, ph2)
+
+            // M-Shape Zig-Zag Lines
+            dLine1 := line.new(ph2Bar - 4, mNeckPrice, ph2Bar, ph2, color=#FF5252, width=2)
+            dLine2 := line.new(ph2Bar, ph2, mMidBar, mNeckPrice, color=#FF5252, width=2)
+            dLine3 := line.new(mMidBar, mNeckPrice, ph1Bar, ph1, color=#FF5252, width=2)
+            dLine4 := line.new(ph1Bar, ph1, bar_index + 1, math.min(close, ph1 - (mPeak - mNeckPrice) * 0.5), color=#FF5252, width=2)
+
+            // Neckline Breakdown Level
+            dLine5 := line.new(ph2Bar - 3, mNeckPrice, bar_index + 4, mNeckPrice, color=#FFD54F, width=2, style=line.style_dashed)
+            dLbl1  := label.new(ph2Bar, ph2, "Top 1", style=label.style_label_down, color=color.new(#FF5252, 80), textcolor=#FF5252, size=size.tiny)
+            dLbl2  := label.new(ph1Bar, ph1, "Top 2", style=label.style_label_down, color=color.new(#FF5252, 80), textcolor=#FF5252, size=size.tiny)
+            dLbl3  := label.new(bar_index + 4, mNeckPrice, "Support Neckline ₹" + str.tostring(mNeckPrice, "#.##"), style=label.style_label_left, color=color.new(#FFD54F, 80), textcolor=#FFD54F, size=size.tiny)
+            dLbl5  := label.new(mMidBar, mPeak + atr14 * 1.2, "Double Top (M) Warning", style=label.style_none, textcolor=#FF5252, size=size.normal)
+
+        // PRIORITY 4: CUP & HANDLE PATTERN
+        else if patCupHandle
+            activePatName    := "Cup & Handle Pattern"
+            activePatMeaning := "Rounded base recovery + small handle dip; bullish breakout setup"
+            int   cupStartX   = bar_index - cupLen
+            int   cupMidX     = bar_index - math.round(cupLen / 2)
+            int   handleStartX = bar_index - handleLen
+            float rimLevel    = math.max(cupLeftRim, cupRightRim)
+            float projTarget  = rimLevel + cupDepth
+
+            // Cup Bowl Curve (3 Connected Segments)
+            dLine1 := line.new(cupStartX, cupLeftRim, math.round((cupStartX + cupMidX) / 2), cupBottom + cupDepth * 0.25, color=#00E676, width=2)
+            dLine2 := line.new(math.round((cupStartX + cupMidX) / 2), cupBottom + cupDepth * 0.25, cupMidX, cupBottom, color=#00E676, width=2)
+            dLine3 := line.new(cupMidX, cupBottom, math.round((cupMidX + handleStartX) / 2), cupBottom + cupDepth * 0.25, color=#00E676, width=2)
+            dLine4 := line.new(math.round((cupMidX + handleStartX) / 2), cupBottom + cupDepth * 0.25, handleStartX, cupRightRim, color=#00E676, width=2)
+
+            // Handle Dip & Breakout Rim Line
+            dLine5 := line.new(handleStartX, cupRightRim, bar_index + 1, handleLow, color=#29B6F6, width=2)
+            dLine6 := line.new(cupStartX - 2, rimLevel, bar_index + 4, rimLevel, color=#FF5252, width=2, style=line.style_dashed)
+            dLine7 := line.new(handleStartX, projTarget, bar_index + 5, projTarget, color=#00E676, width=2, style=line.style_dashed)
+
+            dLbl1  := label.new(bar_index + 4, rimLevel, "Breakout Rim ₹" + str.tostring(rimLevel, "#.##"), style=label.style_label_left, color=color.new(#FF5252, 80), textcolor=#FF5252, size=size.tiny)
+            dLbl2  := label.new(bar_index + 5, projTarget, "Target ₹" + str.tostring(projTarget, "#.##"), style=label.style_label_left, color=color.new(#00E676, 20), textcolor=color.black, size=size.tiny)
+            dLbl5  := label.new(cupMidX, cupBottom - atr14 * 1.2, "Cup & Handle Pattern", style=label.style_none, textcolor=#29B6F6, size=size.normal)
+
+        // PRIORITY 5: ASCENDING TRIANGLE (FLAT CEILING + RISING FLOOR)
+        else if patAscTriangle
+            activePatName    := "Ascending Triangle"
+            activePatMeaning := "Buyers pushing higher against flat ceiling; coiled for breakout"
+            float flatRes     = math.max(ph1, ph2)
+            int   triStartX   = math.min(ph2Bar, pl2Bar)
+            float slopeFloor  = (pl1 - pl2) / math.max(1, pl1Bar - pl2Bar)
+            float projFloor   = pl1 + slopeFloor * (bar_index + 2 - pl1Bar)
+            float projTarget  = flatRes + (flatRes - pl2)
+
+            dLine1 := line.new(triStartX, flatRes, bar_index + 3, flatRes, color=#FF5252, width=2)
+            dLine2 := line.new(pl2Bar, pl2, bar_index + 2, projFloor, color=#00E676, width=2)
+            dLine3 := line.new(bar_index, projTarget, bar_index + 5, projTarget, color=#00E676, width=1, style=line.style_dashed)
+            dLbl1  := label.new(bar_index + 3, flatRes, "Flat Resistance ₹" + str.tostring(flatRes, "#.##"), style=label.style_label_left, color=color.new(#FF5252, 80), textcolor=#FF5252, size=size.tiny)
+            dLbl2  := label.new(bar_index + 2, projFloor, "Rising Support", style=label.style_label_left, color=color.new(#00E676, 80), textcolor=#00E676, size=size.tiny)
+            dLbl5  := label.new(math.round((triStartX + bar_index) / 2), pl2 - atr14 * 1.1, "Ascending Triangle", style=label.style_none, textcolor=#29B6F6, size=size.normal)
+
+        // PRIORITY 6: RISING UPTREND CHANNEL
+        else if patRisingChan
+            activePatName    := "Rising Trend Channel"
+            activePatMeaning := "Healthy staircase uptrend; buy near green bottom line"
+            float topSlope    = (ph1 - ph2) / math.max(1, ph1Bar - ph2Bar)
+            float botSlope    = (pl1 - pl2) / math.max(1, pl1Bar - pl2Bar)
+            float topNow      = ph1 + topSlope * (bar_index + 2 - ph1Bar)
+            float botNow      = pl1 + botSlope * (bar_index + 2 - pl1Bar)
+
+            dLine1 := line.new(ph2Bar, ph2, bar_index + 2, topNow, color=#FF5252, width=2)
+            dLine2 := line.new(pl2Bar, pl2, bar_index + 2, botNow, color=#00E676, width=2)
+            dLbl1  := label.new(bar_index + 2, topNow, "Channel Top", style=label.style_label_left, color=color.new(#FF5252, 80), textcolor=#FF5252, size=size.tiny)
+            dLbl2  := label.new(bar_index + 2, botNow, "Channel Support", style=label.style_label_left, color=color.new(#00E676, 80), textcolor=#00E676, size=size.tiny)
+            dLbl5  := label.new(pl1Bar, pl1 - atr14 * 1.1, "Rising Trend Channel", style=label.style_none, textcolor=#00E676, size=size.normal)
+
+        // DEFAULT FALLBACK: CLEAN 25-BAR SUPPORT FLOOR & RESISTANCE CEILING
+        else
+            activePatName    := "Support & Resistance Zone"
+            activePatMeaning := "Watch for bounce at green Floor or breakout above red Ceiling"
+            dLine1 := line.new(bar_index - srLookback, resistanceLvl, bar_index + 3, resistanceLvl, color=color.new(#FF5252, 25), width=1, style=line.style_dashed)
+            dLine2 := line.new(bar_index - srLookback, supportLvl, bar_index + 3, supportLvl, color=color.new(#00E676, 25), width=1, style=line.style_dashed)
+            dLbl1  := label.new(bar_index + 3, resistanceLvl, "Ceiling ₹" + str.tostring(resistanceLvl, "#.##"), style=label.style_label_left, color=color.new(#FF5252, 85), textcolor=#FF5252, size=size.tiny)
+            dLbl2  := label.new(bar_index + 3, supportLvl, "Floor ₹" + str.tostring(supportLvl, "#.##"), style=label.style_label_left, color=color.new(#00E676, 85), textcolor=#00E676, size=size.tiny)
+
+    // --- ACTIVE TRADE LEVEL LINES (TARGET, AVG ENTRY, STOP-LOSS) ---
+    if inTrade and not na(entryBar)
+        int tStart = math.max(entryBar, bar_index - 40)
+        int tEnd   = bar_index + 6
+        dLine7 := line.new(tStart, tpPrice, tEnd, tpPrice, color=#00E676, width=2, style=line.style_solid)
+        dLine8 := line.new(tStart, slPrice, tEnd, slPrice, color=#FF5252, width=2, style=line.style_solid)
+        dLbl3  := label.new(tEnd, tpPrice, "TRADE TARGET ₹" + str.tostring(tpPrice, "#.##"), style=label.style_label_left, color=#00E676, textcolor=color.black, size=size.tiny)
+        dLbl4  := label.new(tEnd, slPrice, "TRADE SL ₹" + str.tostring(slPrice, "#.##"), style=label.style_label_left, color=#FF5252, textcolor=color.white, size=size.tiny)
+
+// ============================================================================
+// 7. CLEAN CHART PLOTS & NON-OVERLAPPING CANDLESTICK CLUES
+// ============================================================================
+// Single smooth 20 EMA trend guide line
+plot(ema20, title="20 EMA Support Line", color=safeZone ? color.new(#00E676, 15) : color.new(#78909C, 55), linewidth=2)
+
+// Main Trade Action Tags
+plotshape(trigBuy, title="BUY", location=location.belowbar, color=#00E676, style=shape.labelup, text="BUY", textcolor=color.black, size=size.small)
+plotshape(trigAdd, title="ADD / AVG", location=location.belowbar, color=#29B6F6, style=shape.labelup, text="ADD / AVG", textcolor=color.black, size=size.tiny)
+plotshape(trigBookProfit, title="BOOK PROFIT", location=location.abovebar, color=#FFD54F, style=shape.labeldown, text="BOOK PROFIT", textcolor=color.black, size=size.small)
+plotshape(trigExitSL, title="EXIT (SL)", location=location.abovebar, color=#FF5252, style=shape.labeldown, text="EXIT (SL)", textcolor=color.white, size=size.small)
+
+// Subtle Candlestick Reversal Markers (Only when no trade tag is on the candle)
+bodySize  = math.abs(close - open)
+cdlRange  = high - low
+upperWick = high - math.max(open, close)
+lowerWick = math.min(open, close) - low
+avgBody   = ta.sma(bodySize, 14)
+
+isHammer     = showCandles and not trigBuy and not trigAdd and cdlRange > 0 and lowerWick >= bodySize * 2.0 and upperWick <= bodySize * 0.4 and bodySize > 0 and low <= ta.lowest(low, 5)
+isBullEngulf = showCandles and not trigBuy and not trigAdd and not isHammer and close > open and close[1] < open[1] and close >= open[1] and open <= close[1] and bodySize > avgBody * 0.9
+isShootStar  = showCandles and not trigBookProfit and not trigExitSL and cdlRange > 0 and upperWick >= bodySize * 2.0 and lowerWick <= bodySize * 0.4 and bodySize > 0 and high >= ta.highest(high, 5)
+isBearEngulf = showCandles and not trigBookProfit and not trigExitSL and not isShootStar and close < open and close[1] > open[1] and open >= close[1] and close <= open[1] and bodySize > avgBody * 0.9
+
+plotchar(isHammer,     title="Hammer", char="•", location=location.belowbar, color=#69F0AE, text="Hmr", textcolor=#69F0AE, size=size.tiny)
+plotchar(isBullEngulf, title="Bullish Engulfing", char="•", location=location.belowbar, color=#69F0AE, text="Eng", textcolor=#69F0AE, size=size.tiny)
+plotchar(isShootStar,  title="Shooting Star", char="•", location=location.abovebar, color=#FF8A80, text="Star", textcolor=#FF8A80, size=size.tiny)
+plotchar(isBearEngulf, title="Bearish Engulfing", char="•", location=location.abovebar, color=#FF8A80, text="Eng", textcolor=#FF8A80, size=size.tiny)
+
+// ============================================================================
+// 8. TOP-CENTER BEGINNER LEARNING DASHBOARD (10 PLAIN-ENGLISH ROWS)
+// ============================================================================
+txtSize = dashSizeOpt == "Tiny" ? size.tiny : dashSizeOpt == "Normal" ? size.normal : size.small
+var table dash = table.new(position.top_center, 2, 11, bgcolor=color.new(#131722, 8), border_width=1, border_color=color.new(color.gray, 45))
+
+if showDash and barstate.islast
+    // Header Banner
+    table.cell(dash, 0, 0, "INDmoney Visual Equity Guide", text_color=color.white, bgcolor=color.new(#1E293B, 0), text_size=txtSize, text_halign=text.align_left)
+    table.cell(dash, 1, 0, syminfo.ticker + " (" + timeframe.period + ")", text_color=#29B6F6, bgcolor=color.new(#1E293B, 0), text_size=txtSize, text_halign=text.align_right)
+
+    // Row 1: Action Status
+    zoneText  = inTrade ? "HOLDING (Avg: ₹" + str.tostring(avgEntry, "#.##") + ")" : fullBull ? "SAFE TO BUY (Uptrend)" : "WAIT / DO NOT BUY"
+    zoneColor = inTrade ? #29B6F6 : fullBull ? #00E676 : #FF5252
+    table.cell(dash, 0, 1, "1. Action Status:", text_color=#CBD5E1, text_size=txtSize, text_halign=text.align_left)
+    table.cell(dash, 1, 1, zoneText, text_color=zoneColor, text_size=txtSize, text_halign=text.align_right)
+
+    // Row 2: 15m + 1Hr Trend Alignment
+    mtfText  = (safeZone and is1HrBullish) ? "BULLISH (15m + 1Hr Agree)" : (not safeZone and not is1HrBullish) ? "BEARISH (Both Weak)" : "MIXED (Wait for Sync)"
+    mtfColor = (safeZone and is1HrBullish) ? #00E676 : (not safeZone and not is1HrBullish) ? #FF5252 : #FFD54F
+    table.cell(dash, 0, 2, "2. 15m + 1Hr Trend:", text_color=#CBD5E1, text_size=txtSize, text_halign=text.align_left)
+    table.cell(dash, 1, 2, mtfText, text_color=mtfColor, text_size=txtSize, text_halign=text.align_right)
+
+    // Row 3: Trend Power
+    strLabel = adxVal >= 25 ? "STRONG (" + str.tostring(trendPowerPct) + "%)" : adxVal >= 18 ? "MODERATE (" + str.tostring(trendPowerPct) + "%)" : "WEAK / SIDEWAYS (" + str.tostring(trendPowerPct) + "%)"
+    strColor = adxVal >= 25 ? #00E676 : adxVal >= 18 ? #FFD54F : #94A3B8
+    table.cell(dash, 0, 3, "3. Trend Power:", text_color=#CBD5E1, text_size=txtSize, text_halign=text.align_left)
+    table.cell(dash, 1, 3, strLabel, text_color=strColor, text_size=txtSize, text_halign=text.align_right)
+
+    // Row 4: Volume Check
+    volText  = isHighVol ? "HIGH (Big Buyers Active)" : "NORMAL / LOW"
+    volColor = isHighVol ? #00E676 : #94A3B8
+    table.cell(dash, 0, 4, "4. Volume Check:", text_color=#CBD5E1, text_size=txtSize, text_halign=text.align_left)
+    table.cell(dash, 1, 4, volText, text_color=volColor, text_size=txtSize, text_halign=text.align_right)
+
+    // Row 5: Support & Resistance
+    srText = "Floor: ₹" + str.tostring(supportLvl, "#.##") + " | Ceiling: ₹" + str.tostring(resistanceLvl, "#.##")
+    table.cell(dash, 0, 5, "5. Support / Resist:", text_color=#CBD5E1, text_size=txtSize, text_halign=text.align_left)
+    table.cell(dash, 1, 5, srText, text_color=color.white, text_size=txtSize, text_halign=text.align_right)
+
+    // Row 6: Active Diagram Drawn on Chart
+    table.cell(dash, 0, 6, "6. Active Diagram:", text_color=#CBD5E1, text_size=txtSize, text_halign=text.align_left)
+    table.cell(dash, 1, 6, activePatName, text_color=#FFD54F, text_size=txtSize, text_halign=text.align_right)
+
+    // Row 7: Plain-English Pattern Lesson
+    table.cell(dash, 0, 7, "7. What Diagram Means:", text_color=#CBD5E1, text_size=txtSize, text_halign=text.align_left)
+    table.cell(dash, 1, 7, activePatMeaning, text_color=#E2E8F0, text_size=txtSize, text_halign=text.align_right)
+
+    // Row 8: What's Next Clue
+    clueText  = rsi14 > 70 ? "Overbought (Expect Small Dip)" : rsi14 < 35 ? "Oversold (Watch for Bounce)" : fullBull ? "Uptrend Healthy (Buy Dips)" : "No Trend (Stay in Cash)"
+    clueColor = rsi14 > 70 or rsi14 < 35 ? #FFD54F : fullBull ? #00E676 : #94A3B8
+    table.cell(dash, 0, 8, "8. What's Next Clue:", text_color=#CBD5E1, text_size=txtSize, text_halign=text.align_left)
+    table.cell(dash, 1, 8, clueText, text_color=clueColor, text_size=txtSize, text_halign=text.align_right)
+
+    // Row 9: Target Price
+    tpText = inTrade ? "₹" + str.tostring(tpPrice, "#.##") : "Wait for BUY"
+    table.cell(dash, 0, 9, "9. Target Price:", text_color=#CBD5E1, text_size=txtSize, text_halign=text.align_left)
+    table.cell(dash, 1, 9, tpText, text_color=#00E676, text_size=txtSize, text_halign=text.align_right)
+
+    // Row 10: Stop-Loss Price
+    slText = inTrade ? "₹" + str.tostring(slPrice, "#.##") : "Wait for BUY"
+    table.cell(dash, 0, 10, "10. Stop-Loss Price:", text_color=#CBD5E1, text_size=txtSize, text_halign=text.align_left)
+    table.cell(dash, 1, 10, slText, text_color=#FF5252, text_size=txtSize, text_halign=text.align_right)
+
+// ============================================================================
+// 9. ALERT CONDITIONS
+// ============================================================================
+alertcondition(trigBuy,        title="BUY Signal",        message="BUY Signal on {{ticker}} at ₹{{close}}")
+alertcondition(trigAdd,        title="ADD / AVG Signal",  message="ADD / AVG Dip Signal on {{ticker}} at ₹{{close}}")
+alertcondition(trigBookProfit, title="BOOK PROFIT",       message="BOOK PROFIT Target Hit on {{ticker}} at ₹{{close}}")
+alertcondition(trigExitSL,     title="EXIT (SL)",         message="EXIT Stop-Loss Hit on {{ticker}} at ₹{{close}}")
