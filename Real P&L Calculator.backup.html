@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>INDmoney Real P&L Suite</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --panel: #0b1220;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --green: #10b981;
+      --red: #ef4444;
+      --blue: #38bdf8;
+      --gold: #f59e0b;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      margin: 0;
+      padding: 12px 12px 92px 12px; /* Space for sticky bottom bar */
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 560px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .header h1 { font-size: 17px; margin: 0; color: var(--blue); }
+    .day-pill {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--green);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    /* Quick-Pick Stock Chips (#6) */
+    .chips-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .chip {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .chip.active { background: var(--blue); color: #0f172a; border-color: var(--blue); }
+    .chip-new {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px dashed var(--green);
+      background: rgba(16, 185, 129, 0.1);
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* Clean Dropdown & Control Grid */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1.3fr 1fr auto; gap: 8px; align-items: end; margin-bottom: 10px; }
+    .field { display: flex; flex-direction: column; }
+    label { font-size: 11px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    input, select {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 10px;
+      border-radius: 9px;
+      font-size: 14px;
+      outline: none;
+      width: 100%;
+    }
+    input:focus, select:focus { border-color: var(--blue); }
+    .del-btn {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: var(--red);
+      border-radius: 9px;
+      padding: 0 10px;
+      height: 36px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Simple vs Pro Split Mode Bar (#2) */
+    .mode-switch-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .switch-pill {
+      display: flex;
+      background: var(--card);
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .sw-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .sw-btn.active { background: var(--blue); color: #0f172a; }
+
+    /* Pro Multi-Order Box */
+    .pro-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px;
+      margin-bottom: 12px;
+    }
+    .pro-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .pro-head span { font-size: 11.5px; font-weight: 800; text-transform: uppercase; }
+    .mini-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .leg-row {
+      display: grid;
+      grid-template-columns: 1fr 1.1fr 0.85fr 28px;
+      gap: 6px;
+      margin-bottom: 6px;
+      align-items: center;
+    }
+    .leg-row input, .leg-row select { padding: 6px 8px; font-size: 13px; background: var(--card); }
+    .rem-x {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: var(--red);
+      border-radius: 6px;
+      height: 30px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .avg-strip {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--muted);
+      border-top: 1px dashed var(--border);
+      padding-top: 6px;
+      margin-top: 4px;
+    }
+    .avg-strip strong { color: var(--blue); }
+
+    /* Open Position & Simulate Full Exit (#5) */
+    .sim-box {
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .sim-btn {
+      background: var(--gold);
+      color: #0f172a;
+      border: none;
+      padding: 7px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* Collapsible Charges Accordion (#4) */
+    .accordion {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+    .acc-header {
+      padding: 11px 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .acc-body {
+      padding: 0 13px 11px 13px;
+      border-top: 1px dashed var(--border);
+      display: none;
+    }
+    .acc-body.open { display: block; }
+    .fee-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      padding: 5px 0;
+      color: var(--muted);
+    }
+    .fee-row span:last-child { color: var(--text); font-weight: 600; }
+
+    .warn-note {
+      font-size: 11.5px;
+      color: var(--gold);
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      padding: 7px 10px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+
+    /* Sticky Bottom Bar (#3) */
+    .sticky-footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #0b1220;
+      border-top: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      justify-content: center;
+      z-index: 999;
+      box-shadow: 0 -6px 20px rgba(0,0,0,0.5);
+    }
+    .sticky-inner {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .sticky-pnl-label { font-size: 10.5px; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+    .sticky-pnl-val { font-size: 20px; font-weight: 800; }
+    .sticky-be { font-size: 11.5px; color: var(--blue); font-weight: 600; }
+    .excel-btn {
+      background: var(--green);
+      color: #052e16;
+      border: none;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>INDmoney Real P&amp;L</h1>
+      <div class="day-pill" id="dayTotalBadge">Day Net: +₹0.00</div>
+    </div>
+
+    <!-- #6 Quick-Pick Stock Chips + Blank New Trade -->
+    <div class="chips-bar" id="chipsBar"></div>
+
+    <!-- #6 Stock Dropdown & Trade Settings -->
+    <div class="grid-3">
+      <div class="field">
+        <label>Select or Type Stock</label>
+        <input list="popularStocks" id="stockInput" placeholder="e.g. ADANIPOWER" oninput="updateMeta('symbol', this.value)" />
+        <datalist id="popularStocks">
+          <option value="ADANIPOWER">
+          <option value="TATAMOTORS">
+          <option value="RELIANCE">
+          <option value="HDFCBANK">
+          <option value="INFY">
+          <option value="TCS">
+          <option value="SBIN">
+          <option value="ICICIBANK">
+          <option value="BHARTIARTL">
+          <option value="ITC">
+          <option value="TATASTEEL">
+          <option value="ZOMATO">
+          <option value="BEL">
+          <option value="HAL">
+          <option value="IRFC">
+        </datalist>
+      </div>
+      <div class="field">
+        <label>Segment</label>
+        <select id="typeSelect" onchange="updateMeta('type', this.value)">
+          <option value="INTRADAY">Intraday</option>
+          <option value="DELIVERY">Delivery</option>
+        </select>
+      </div>
+      <button class="del-btn" id="delStockBtn" onclick="deleteStock()">Remove</button>
+    </div>
+
+    <!-- #2 Simple Mode vs Pro Split-Order Toggle -->
+    <div class="mode-switch-bar">
+      <span>Order Entry Mode</span>
+      <div class="switch-pill">
+        <button class="sw-btn active" id="btnSimpleMode" onclick="setEntryMode('SIMPLE')">Simple (1 Buy / 1 Sell)</button>
+        <button class="sw-btn" id="btnProMode" onclick="setEntryMode('PRO')">Split / Average</button>
+      </div>
+    </div>
+
+    <!-- SIMPLE MODE VIEW (#2) -->
+    <div id="simpleView">
+      <div class="grid-2">
+        <div class="field">
+          <label>Buy Price (₹)</label>
+          <input type="number" id="sBuyPrice" step="0.05" placeholder="0.00" oninput="syncFromSimple()" />
+        </div>
+        <div class="field">
+          <label>Sell / Exit Price (₹)</label>
+          <input type="number" id="sSellPrice" step="0.05" placeholder="0.00" oninput="syncFromSimple()" />
+        </div>
+        <div class="field">
+          <label>Quantity (Shares)</label>
+          <input type="number" id="sQty" step="1" min="1" placeholder="100" oninput="syncFromSimple()" />
+        </div>
+        <div class="field">
+          <label>Exchange</label>
+          <select id="sExch" onchange="syncFromSimple()">
+            <option value="NSE">NSE (0.00307%)</option>
+            <option value="BSE">BSE (0.00375%)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRO SPLIT / AVERAGE VIEW (#2) -->
+    <div id="proView" style="display:none;">
+      <div class="pro-box">
+        <div class="pro-head">
+          <span style="color:var(--green);">Buy Tranches</span>
+          <button class="mini-btn" onclick="addLeg('buys')">+ Add Buy</button>
+        </div>
+        <div id="buyLegsList"></div>
+        <div class="avg-strip">
+          <span>Total Bought: <strong id="pBuyQty">0</strong></span>
+          <span>Blended Avg: <strong id="pAvgBuy">₹0.00</strong></span>
+          <span>Invested: <strong id="pBuyVal">₹0</strong></span>
+        </div>
+      </div>
+
+      <div class="pro-box">
+        <div class="pro-head">
+          <span style="color:var(--gold);">Sell Tranches (Exits)</span>
+          <button class="mini-btn" onclick="addLeg('sells')">+ Add Sell</button>
+        </div>
+        <div id="sellLegsList"></div>
+        <div class="avg-strip">
+          <span>Total Sold: <strong id="pSellQty">0</strong></span>
+          <span>Avg Sell: <strong id="pAvgSell">₹0.00</strong></span>
+          <span>Open Qty: <strong id="pOpenQty" style="color:var(--gold);">0</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- #5 Open Position & One-Tap Simulate Exit @ CMP -->
+    <div class="sim-box" id="simBox" style="display:none;">
+      <div style="font-size:12px;">
+        Unsold: <strong id="simOpenQty" style="color:var(--blue);">0 Qty</strong> • Test Exit @ CMP:
+        <input type="number" id="cmpInput" step="0.05" style="width:88px; padding:5px 7px; margin-left:4px; display:inline-block;" oninput="updateMeta('cmp', this.value)" />
+      </div>
+      <button class="sim-btn" onclick="simulateFullExit()">Simulate Full Exit @ CMP</button>
+    </div>
+
+    <!-- Split Exchange Safety Warning -->
+    <div class="warn-note" id="exchWarn" style="display:none;">
+      ⚠ Split NSE + BSE Position: On Intraday, sell NSE and BSE quantities separately on their respective exchanges.
+    </div>
+
+    <!-- Optional 20% STCG Tax Toggle (Delivery Only) -->
+    <div class="mode-switch-bar" id="taxBar" style="display:none;">
+      <span>Deduct 20% STCG Tax (Delivery Profit)</span>
+      <input type="checkbox" id="taxCheck" onchange="updateMeta('tax', this.checked)" style="width:17px; height:17px;" />
+    </div>
+
+    <!-- #4 Collapsible Charges Breakdown Accordion -->
+    <div class="accordion">
+      <div class="acc-header" onclick="toggleAccordion()">
+        <span>Total INDmoney + SEBI Fees: <strong id="accTotalFee" style="color:var(--gold);">₹0.00</strong></span>
+        <span id="accArrow" style="color:var(--blue); font-size:12px;">View Breakdown ▾</span>
+      </div>
+      <div class="acc-body" id="accBody">
+        <div class="fee-row"><span>INDmoney Brokerage (0.1% or ₹20, min ₹2)</span><span id="fBrok">₹0.00</span></div>
+        <div class="fee-row"><span>STT (0.025% Intraday Sell / 0.1% Delivery)</span><span id="fStt">₹0.00</span></div>
+        <div class="fee-row"><span>Exchange Txn (0.00307% NSE / 0.00375% BSE)</span><span id="fExch">₹0.00</span></div>
+        <div class="fee-row"><span>SEBI Turnover Fee (0.0001%)</span><span id="fSebi">₹0.00</span></div>
+        <div class="fee-row"><span>Stamp Duty (Buy Side)</span><span id="fStamp">₹0.00</span></div>
+        <div class="fee-row"><span>CDSL + INDstocks DP Charge (₹18.50 Delivery)</span><span id="fDp">₹0.00</span></div>
+        <div class="fee-row"><span>GST (18% on Brokerage, DP, Exch, SEBI)</span><span id="fGst">₹0.00</span></div>
+        <div class="fee-row" id="fTaxRow" style="display:none;"><span>Est. 20% STCG Tax</span><span id="fTax">₹0.00</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- #3 Sticky Bottom Live Result Bar -->
+  <div class="sticky-footer">
+    <div class="sticky-inner">
+      <div>
+        <div class="sticky-pnl-label" id="stickyLabel">Actual Net P&amp;L</div>
+        <div class="sticky-pnl-val pos" id="stickyNet">+₹0.00</div>
+        <div class="sticky-be" id="stickyBe">Breakeven Sell: ₹0.00</div>
+      </div>
+      <button class="excel-btn" onclick="exportExcel()">Download Excel</button>
+    </div>
+  </div>
+
+  <script>
+    const todayStr = new Date().toISOString().split('T')[0];
+
+    let stocks = JSON.parse(localStorage.getItem('indmoney_clean_suite_v1') || 'null') || [
+      {
+        id: 1,
+        symbol: 'ADANIPOWER',
+        type: 'INTRADAY',
+        mode: 'SIMPLE',
+        cmp: 207.13,
+        tax: false,
+        buys: [{ id: 101, qty: 1000, price: 205.93, exch: 'NSE' }],
+        sells: [{ id: 102, qty: 1000, price: 207.13, exch: 'NSE' }]
+      }
+    ];
+
+    let activeId = stocks[0].id;
+    let accOpen = false;
+
+    function save() {
+      localStorage.setItem('indmoney_clean_suite_v1', JSON.stringify(stocks));
+    }
+
+    function toggleAccordion() {
+      accOpen = !accOpen;
+      document.getElementById('accBody').classList.toggle('open', accOpen);
+      document.getElementById('accArrow').textContent = accOpen ? 'Hide Breakdown ▴' : 'View Breakdown ▾';
+    }
+
+    function addBlankTrade() {
+      const id = Date.now();
+      stocks.push({
+        id,
+        symbol: 'STOCK ' + (stocks.length + 1),
+        type: 'INTRADAY',
+        mode: 'SIMPLE',
+        cmp: 0,
+        tax: false,
+        buys: [{ id: id + 1, qty: 100, price: 0, exch: 'NSE' }],
+        sells: [{ id: id + 2, qty: 100, price: 0, exch: 'NSE' }]
+      });
+      activeId = id;
+      save();
+      render();
+    }
+
+    function deleteStock() {
+      if (stocks.length <= 1) return;
+      stocks = stocks.filter(s => s.id !== activeId);
+      activeId = stocks[0].id;
+      save();
+      render();
+    }
+
+    function selectStock(id) {
+      activeId = id;
+      render();
+    }
+
+    function updateMeta(key, val) {
+      const s = stocks.find(x => x.id === activeId);
+      if (!s) return;
+      if (key === 'symbol') s.symbol = val.toUpperCase();
+      if (key === 'type') s.type = val;
+      if (key === 'cmp') s.cmp = parseFloat(val) || 0;
+      if (key === 'tax') s.tax = Boolean(val);
+      save();
+      render();
+    }
+
+    function setEntryMode(mode) {
+      const s = stocks.find(x => x.id === activeId);
+      if (!s) return;
+      s.mode = mode;
+      if (mode === 'SIMPLE') {
+        // Collapse into clean 1 Buy + 1 Sell using current averages
+        const m = calcMetrics(s);
+        s.buys = [{ id: Date.now(), qty: m.totBuyQty || 100, price: Number(m.avgBuy.toFixed(2)), exch: s.buys[0]?.exch || 'NSE' }];
+        s.sells = [{ id: Date.now() + 1, qty: m.totSellQty || m.totBuyQty || 100, price: Number((m.avgSell || m.avgBuy).toFixed(2)), exch: s.sells[0]?.exch || s.buys[0].exch }];
+      }
+      save();
+      render();
+    }
+
+    function syncFromSimple() {
+      const s = stocks.find(x => x.id === activeId);
+      if (!s) return;
+      const bp = parseFloat(document.getElementById('sBuyPrice').value) || 0;
+      const sp = parseFloat(document.getElementById('sSellPrice').value) || 0;
+      const q  = parseInt(document.getElementById('sQty').value) || 0;
+      const ex = document.getElementById('sExch').value;
+
+      s.buys = [{ id: s.buys[0]?.id || 1, qty: q, price: bp, exch: ex }];
+      s.sells = sp > 0 ? [{ id: s.sells[0]?.id || 2, qty: q, price: sp, exch: ex }] : [];
+      if (!s.cmp) s.cmp = bp;
+      save();
+      render(true);
+    }
+
+    function addLeg(side) {
+      const s = stocks.find(x => x.id === activeId);
+      if (!s) return;
+      const refPrice = s.buys[s.buys.length - 1]?.price || 100;
+      s[side].push({ id: Date.now() + Math.random(), qty: 50, price: refPrice, exch: 'NSE' });
+      save();
+      render();
+    }
+
+    function removeLeg(side, legId) {
+      const s = stocks.find(x => x.id === activeId);
+      if (!s) return;
+      if (side === 'buys' && s.buys.length <= 1) return;
+      s[side] = s[side].filter(l => l.id !== legId);
+      save();
+      render();
+    }
+
+    function updateLeg(side, legId, key, val) {
+      const s = stocks.find(x => x.id === activeId);
+      if (!s) return;
+      const leg = s[side].find(l => l.id === legId);
+      if (!leg) return;
+      if (key === 'qty') leg.qty = parseInt(val) || 0;
+      if (key === 'price') leg.price = parseFloat(val) || 0;
+      if (key === 'exch') leg.exch = val;
+      save();
+      render(true);
+    }
+
+    // #5 One-Tap Simulate Full Exit @ CMP across remaining open BSE & NSE shares
+    function simulateFullExit() {
+      const s = stocks.find(x => x.id === activeId);
+      if (!s) return;
+      const cmp = parseFloat(document.getElementById('cmpInput').value) || s.cmp || 0;
+      if (cmp <= 0) return;
+
+      // Compute remaining open qty per exchange
+      let nseOpen = 0, bseOpen = 0;
+      s.buys.forEach(b => { if (b.exch === 'NSE') nseOpen += b.qty; else bseOpen += b.qty; });
+      s.sells.forEach(sl => { if (sl.exch === 'NSE') nseOpen -= sl.qty; else bseOpen -= sl.qty; });
+
+      if (nseOpen > 0) s.sells.push({ id: Date.now() + 1, qty: nseOpen, price: cmp, exch: 'NSE' });
+      if (bseOpen > 0) s.sells.push({ id: Date.now() + 2, qty: bseOpen, price: cmp, exch: 'BSE' });
+
+      s.mode = 'PRO';
+      save();
+      render();
+    }
+
+    function orderBrok(val) {
+      return val <= 0 ? 0 : Math.max(2, Math.min(20, val * 0.001));
+    }
+
+    function calcMetrics(s) {
+      const isIntra = s.type === 'INTRADAY';
+      let totBuyQty = 0, totBuyVal = 0, buyBrok = 0;
+      let nseBuyQty = 0, bseBuyQty = 0, nseBuyVal = 0, bseBuyVal = 0;
+
+      s.buys.forEach(b => {
+        const q = Math.max(0, Number(b.qty) || 0);
+        const p = Math.max(0, Number(b.price) || 0);
+        const v = q * p;
+        totBuyQty += q; totBuyVal += v; buyBrok += orderBrok(v);
+        if (b.exch === 'NSE') { nseBuyQty += q; nseBuyVal += v; } else { bseBuyQty += q; bseBuyVal += v; }
+      });
+
+      let totSellQty = 0, totSellVal = 0, sellBrok = 0;
+      let nseSellQty = 0, bseSellQty = 0, nseSellVal = 0, bseSellVal = 0;
+
+      s.sells.forEach(sl => {
+        const q = Math.max(0, Number(sl.qty) || 0);
+        const p = Math.max(0, Number(sl.price) || 0);
+        const v = q * p;
+        totSellQty += q; totSellVal += v; sellBrok += orderBrok(v);
+        if (sl.exch === 'NSE') { nseSellQty += q; nseSellVal += v; } else { bseSellQty += q; bseSellVal += v; }
+      });
+
+      const avgBuy = totBuyQty > 0 ? totBuyVal / totBuyQty : 0;
+      const avgSell = totSellQty > 0 ? totSellVal / totSellQty : 0;
+      const matchedQty = Math.min(totBuyQty, totSellQty);
+      const openQty = Math.max(0, totBuyQty - totSellQty);
+
+      const grossRealised = matchedQty > 0 ? (avgSell - avgBuy) * matchedQty : 0;
+      const cmp = Number(s.cmp) || avgBuy;
+      const openMtm = openQty > 0 ? (cmp - avgBuy) * openQty : 0;
+
+      const turnover = totBuyVal + totSellVal;
+      const brok = buyBrok + sellBrok;
+      const stt = isIntra ? (totSellVal * 0.00025) : (turnover * 0.001);
+      const exch = ((nseBuyVal + nseSellVal) * 0.0000307) + ((bseBuyVal + bseSellVal) * 0.0000375);
+      const sebi = turnover * 0.000001;
+      const stamp = totBuyVal * (isIntra ? 0.00003 : 0.00015);
+      const dp = (!isIntra && totSellVal > 0) ? 18.50 : 0;
+      const gst = (brok + dp + exch + sebi) * 0.18;
+      const totalFees = brok + stt + exch + sebi + stamp + dp + gst;
+
+      const netBeforeTax = grossRealised - totalFees;
+      const stcg = (!isIntra && s.tax && netBeforeTax > 0) ? (netBeforeTax * 0.20) : 0;
+      const netRealised = netBeforeTax - stcg;
+
+      // Estimated exit fees for remaining open shares
+      let estExitFees = 0;
+      if (openQty > 0 && avgBuy > 0) {
+        const ev = openQty * avgBuy;
+        const eb = orderBrok(ev);
+        const es = isIntra ? (ev * 0.00025) : (ev * 0.001);
+        const ee = ev * 0.0000307;
+        const esb = ev * 0.000001;
+        const edp = (!isIntra && totSellVal === 0) ? 18.50 : 0;
+        estExitFees = eb + es + ee + esb + edp + ((eb + edp + ee + esb) * 0.18);
+      }
+
+      const breakeven = openQty > 0
+        ? avgBuy + ((totalFees + estExitFees - grossRealised) / openQty)
+        : (totBuyQty > 0 ? avgBuy + (totalFees / totBuyQty) : 0);
+
+      const exchMismatch = isIntra && (nseBuyQty > 0 && bseBuyQty > 0) && (nseBuyQty !== nseSellQty || bseBuyQty !== bseSellQty);
+
+      return {
+        totBuyQty, totBuyVal, avgBuy, totSellQty, totSellVal, avgSell,
+        matchedQty, openQty, grossRealised, openMtm,
+        brok, stt, exch, sebi, stamp, dp, gst, totalFees, stcg, netRealised, breakeven, exchMismatch
+      };
+    }
+
+    function render(skipInputSync = false) {
+      const s = stocks.find(x => x.id === activeId) || stocks[0];
+      activeId = s.id;
+
+      // 1. Render Stock Chips & Day Total
+      let dayNet = 0;
+      document.getElementById('chipsBar').innerHTML = stocks.map(st => {
+        const m = calcMetrics(st);
+        dayNet += m.netRealised;
+        const tag = (m.netRealised >= 0 ? '+₹' : '-₹') + Math.abs(m.netRealised).toFixed(0);
+        return `<button class="chip ${st.id === activeId ? 'active' : ''}" onclick="selectStock(${st.id})">${st.symbol || 'STOCK'} (${tag})</button>`;
+      }).join('') + `<button class="chip-new" onclick="addBlankTrade()">+ New Trade</button>`;
+
+      const dayPill = document.getElementById('dayTotalBadge');
+      dayPill.textContent = `Day Net: ${dayNet >= 0 ? '+₹' : '-₹'}${Math.abs(dayNet).toFixed(2)}`;
+      dayPill.style.color = dayNet >= 0 ? '#10b981' : '#ef4444';
+
+      // 2. Meta Controls
+      if (!skipInputSync) {
+        document.getElementById('stockInput').value = s.symbol;
+        document.getElementById('typeSelect').value = s.type;
+      }
+      document.getElementById('delStockBtn').style.display = stocks.length > 1 ? 'block' : 'none';
+      document.getElementById('taxBar').style.display = s.type === 'DELIVERY' ? 'flex' : 'none';
+      document.getElementById('taxCheck').checked = s.tax;
+
+      // 3. Mode Toggle Views
+      const isSimple = s.mode === 'SIMPLE';
+      document.getElementById('btnSimpleMode').classList.toggle('active', isSimple);
+      document.getElementById('btnProMode').classList.toggle('active', !isSimple);
+      document.getElementById('simpleView').style.display = isSimple ? 'block' : 'none';
+      document.getElementById('proView').style.display = isSimple ? 'none' : 'block';
+
+      if (isSimple && !skipInputSync) {
+        document.getElementById('sBuyPrice').value = s.buys[0]?.price || '';
+        document.getElementById('sSellPrice').value = s.sells[0]?.price || '';
+        document.getElementById('sQty').value = s.buys[0]?.qty || '';
+        document.getElementById('sExch').value = s.buys[0]?.exch || 'NSE';
+      }
+
+      if (!isSimple && !skipInputSync) {
+        document.getElementById('buyLegsList').innerHTML = s.buys.map(b => `
+          <div class="leg-row">
+            <input type="number" value="${b.qty}" placeholder="Qty" oninput="updateLeg('buys', ${b.id}, 'qty', this.value)" />
+            <input type="number" value="${b.price}" step="0.05" placeholder="Price" oninput="updateLeg('buys', ${b.id}, 'price', this.value)" />
+            <select onchange="updateLeg('buys', ${b.id}, 'exch', this.value)">
+              <option value="NSE" ${b.exch === 'NSE' ? 'selected' : ''}>NSE</option>
+              <option value="BSE" ${b.exch === 'BSE' ? 'selected' : ''}>BSE</option>
+            </select>
+            <button class="rem-x" onclick="removeLeg('buys', ${b.id})" ${s.buys.length <= 1 ? 'disabled style="opacity:0.3;"' : ''}>✕</button>
+          </div>
+        `).join('');
+
+        document.getElementById('sellLegsList').innerHTML = s.sells.length === 0
+          ? `<div style="font-size:11.5px; color:var(--muted); padding:4px 0;">No sells added yet (Position open).</div>`
+          : s.sells.map(sl => `
+            <div class="leg-row">
+              <input type="number" value="${sl.qty}" placeholder="Qty" oninput="updateLeg('sells', ${sl.id}, 'qty', this.value)" />
+              <input type="number" value="${sl.price}" step="0.05" placeholder="Price" oninput="updateLeg('sells', ${sl.id}, 'price', this.value)" />
+              <select onchange="updateLeg('sells', ${sl.id}, 'exch', this.value)">
+                <option value="NSE" ${sl.exch === 'NSE' ? 'selected' : ''}>NSE</option>
+                <option value="BSE" ${sl.exch === 'BSE' ? 'selected' : ''}>BSE</option>
+              </select>
+              <button class="rem-x" onclick="removeLeg('sells', ${sl.id})">✕</button>
+            </div>
+          `).join('');
+      }
+
+      // 4. Update Metrics & Sticky Footer
+      const m = calcMetrics(s);
+      document.getElementById('pBuyQty').textContent = `${m.totBuyQty} Qty`;
+      document.getElementById('pAvgBuy').textContent = `₹${m.avgBuy.toFixed(2)}`;
+      document.getElementById('pBuyVal').textContent = `₹${Math.round(m.totBuyVal).toLocaleString('en-IN')}`;
+      document.getElementById('pSellQty').textContent = `${m.totSellQty} Qty`;
+      document.getElementById('pAvgSell').textContent = `₹${m.avgSell.toFixed(2)}`;
+      document.getElementById('pOpenQty').textContent = `${m.openQty} Qty`;
+
+      // Simulate Exit Bar (#5)
+      const simBox = document.getElementById('simBox');
+      if (m.openQty > 0 && m.totBuyQty > 0) {
+        simBox.style.display = 'flex';
+        document.getElementById('simOpenQty').textContent = `${m.openQty} Qty`;
+        if (!skipInputSync) document.getElementById('cmpInput').value = s.cmp || m.avgBuy.toFixed(2);
+      } else {
+        simBox.style.display = 'none';
+      }
+
+      document.getElementById('exchWarn').style.display = m.exchMismatch ? 'block' : 'none';
+
+      // Charges Accordion (#4)
+      document.getElementById('accTotalFee').textContent = `₹${m.totalFees.toFixed(2)}`;
+      document.getElementById('fBrok').textContent  = `₹${m.brok.toFixed(2)}`;
+      document.getElementById('fStt').textContent   = `₹${m.stt.toFixed(2)}`;
+      document.getElementById('fExch').textContent  = `₹${m.exch.toFixed(2)}`;
+      document.getElementById('fSebi').textContent  = `₹${m.sebi.toFixed(2)}`;
+      document.getElementById('fStamp').textContent = `₹${m.stamp.toFixed(2)}`;
+      document.getElementById('fDp').textContent    = `₹${m.dp.toFixed(2)}`;
+      document.getElementById('fGst').textContent   = `₹${m.gst.toFixed(2)}`;
+      document.getElementById('fTaxRow').style.display = (s.type === 'DELIVERY' && s.tax) ? 'flex' : 'none';
+      document.getElementById('fTax').textContent   = `₹${m.stcg.toFixed(2)}`;
+
+      // Sticky Bottom Bar (#3)
+      const stickyVal = document.getElementById('stickyNet');
+      const displayPnl = m.matchedQty > 0 ? m.netRealised : m.openMtm;
+      document.getElementById('stickyLabel').textContent = m.matchedQty > 0
+        ? `${s.symbol || 'STOCK'} Realised Net P&L`
+        : `${s.symbol || 'STOCK'} Open MTM (Unsold)`;
+
+      stickyVal.textContent = (displayPnl >= 0 ? '+₹' : '-₹') + Math.abs(displayPnl).toFixed(2);
+      stickyVal.className = 'sticky-pnl-val ' + (displayPnl >= 0 ? 'pos' : 'neg');
+      document.getElementById('stickyBe').textContent =
+        `Breakeven Sell: ₹${m.breakeven.toFixed(2)}  •  Gross: ${m.grossRealised >= 0 ? '+' : '-'}₹${Math.abs(m.grossRealised).toFixed(2)}`;
+    }
+
+    function exportExcel() {
+      let sumGross = 0, sumBrok = 0, sumGovt = 0, sumDp = 0, sumGst = 0, sumFees = 0, sumTax = 0, sumNet = 0;
+
+      const rows = stocks.map((s, i) => {
+        const m = calcMetrics(s);
+        const govt = m.stt + m.exch + m.sebi + m.stamp;
+        sumGross += m.grossRealised; sumBrok += m.brok; sumGovt += govt;
+        sumDp += m.dp; sumGst += m.gst; sumFees += m.totalFees;
+        sumTax += m.stcg; sumNet += m.netRealised;
+
+        const isWin = m.netRealised >= 0;
+        const bg = i % 2 === 0 ? '#FFFFFF' : '#F8FAFC';
+        const resBg = isWin ? '#DCFCE7' : '#FEE2E2';
+        const resCol = isWin ? '#15803D' : '#B91C1C';
+
+        return `
+          <tr style="background:${bg}; font-size:11pt;">
+            <td style="border:1px solid #CBD5E1; padding:8px; text-align:center;">${i + 1}</td>
+            <td style="border:1px solid #CBD5E1; padding:8px; text-align:center;">${todayStr}</td>
+            <td style="border:1px solid #CBD5E1; padding:8px; font-weight:bold;">${s.symbol}</td>
+            <td style="border:1px solid #CBD5E1; padding:8px; text-align:center;">${s.type}</td>
+            <td style="border:1px solid #CBD5E1; padding:8px; text-align:right;">${m.totBuyQty}</td>
+            <td style="border:1px solid #CBD5E1; padding:8px; text-align:right;">₹${m.avgBuy.toFixed(2)}</td>
+            <td style="border:1px solid #CBD5E1; padding:8px; text-align:right;">${m.totSellQty}</td>
+            <td style="border:1px solid #CBD5E1; padding:8px; text-align:right;">₹${m.avgSell.toFixed(2)}</td>
+            <td style="border:1px solid #CBD5E1; padding:8px; text-align:right; color:#0369A1; font-weight:bold;">₹${m.breakeven.toFixed(2)}</td>
+            <td style="border:1px solid #CBD5E1; padding:8px; text-align:right;">₹${m.grossRealised.toFixed(2)}</td>
+            <td style="border:1px solid #CBD5E1; padding:8px; text-align:right;">₹${m.brok.toFixed(2)}</td>
+            <td style="border:1px solid #CBD5E1; padding:8px; text-align:right;">₹${govt.toFixed(2)}</td>
+            <td style="border:1px solid #CBD5E1; padding:8px; text-align:right;">₹${m.dp.toFixed(2)}</td>
+            <td style="border:1px solid #CBD5E1; padding:8px; text-align:right;">₹${m.gst.toFixed(2)}</td>
+            <td style="border:1px solid #CBD5E1; padding:8px; text-align:right; color:#B45309; font-weight:bold;">₹${m.totalFees.toFixed(2)}</td>
+            <td style="border:1px solid #CBD5E1; padding:8px; text-align:right;">₹${m.stcg.toFixed(2)}</td>
+            <td style="border:1px solid #CBD5E1; padding:8px; text-align:right; background:${resBg}; color:${resCol}; font-weight:bold;">${isWin ? '+' : '-'}₹${Math.abs(m.netRealised).toFixed(2)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const dayWin = sumNet >= 0;
+      const doc = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+        <head><meta charset="UTF-8"></head>
+        <body style="font-family:Calibri,Arial,sans-serif;">
+          <table>
+            <tr><td colspan="17" style="background:#0F172A; color:#38BDF8; font-size:15pt; font-weight:bold; padding:12px;">INDmoney Real Net P&amp;L Report (${todayStr})</td></tr>
+            <tr style="background:#1E3A8A; color:#FFF; font-weight:bold; text-align:center;">
+              <th style="border:1px solid #94A3B8; padding:8px;">#</th>
+              <th style="border:1px solid #94A3B8; padding:8px;">Date</th>
+              <th style="border:1px solid #94A3B8; padding:8px;">Stock</th>
+              <th style="border:1px solid #94A3B8; padding:8px;">Type</th>
+              <th style="border:1px solid #94A3B8; padding:8px;">Buy Qty</th>
+              <th style="border:1px solid #94A3B8; padding:8px;">Avg Buy</th>
+              <th style="border:1px solid #94A3B8; padding:8px;">Sold Qty</th>
+              <th style="border:1px solid #94A3B8; padding:8px;">Avg Sell</th>
+              <th style="border:1px solid #94A3B8; padding:8px;">Breakeven</th>
+              <th style="border:1px solid #94A3B8; padding:8px;">Gross P&amp;L</th>
+              <th style="border:1px solid #94A3B8; padding:8px;">Brokerage</th>
+              <th style="border:1px solid #94A3B8; padding:8px;">STT+Stamp+Exch</th>
+              <th style="border:1px solid #94A3B8; padding:8px;">DP Fee</th>
+              <th style="border:1px solid #94A3B8; padding:8px;">18% GST</th>
+              <th style="border:1px solid #94A3B8; padding:8px;">Total Fees</th>
+              <th style="border:1px solid #94A3B8; padding:8px;">STCG Tax</th>
+              <th style="border:1px solid #94A3B8; padding:8px;">Net Take-Home</th>
+            </tr>
+            ${rows}
+            <tr style="background:#E2E8F0; font-weight:bold; font-size:11.5pt;">
+              <td colspan="9" style="border:1px solid #94A3B8; padding:9px; text-align:right;">COMBINED SUMMARY (${stocks.length} Trades):</td>
+              <td style="border:1px solid #94A3B8; padding:9px; text-align:right;">₹${sumGross.toFixed(2)}</td>
+              <td style="border:1px solid #94A3B8; padding:9px; text-align:right;">₹${sumBrok.toFixed(2)}</td>
+              <td style="border:1px solid #94A3B8; padding:9px; text-align:right;">₹${sumGovt.toFixed(2)}</td>
+              <td style="border:1px solid #94A3B8; padding:9px; text-align:right;">₹${sumDp.toFixed(2)}</td>
+              <td style="border:1px solid #94A3B8; padding:9px; text-align:right;">₹${sumGst.toFixed(2)}</td>
+              <td style="border:1px solid #94A3B8; padding:9px; text-align:right; color:#B45309;">₹${sumFees.toFixed(2)}</td>
+              <td style="border:1px solid #94A3B8; padding:9px; text-align:right;">₹${sumTax.toFixed(2)}</td>
+              <td style="border:1px solid #94A3B8; padding:9px; text-align:right; background:${dayWin ? '#BBF7D0' : '#FECACA'}; color:${dayWin ? '#14532D' : '#7F1D1D'};">
+                ${dayWin ? '+' : '-'}₹${Math.abs(sumNet).toFixed(2)}
+              </td>
+            </tr>
+          </table>
+        </body>
+        </html>
+      `;
+
+      const blob = new Blob([doc], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `INDmoney_Real_PnL_${todayStr}.xls`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    render();
+  </script>
+</body>
+</html>
