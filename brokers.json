@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "updated": "2026-12-02",
+  "statutory": {
+    "sttIntra": 0.025,
+    "sttDel": 0.1,
+    "nse": 0.00307,
+    "bse": 0.00375,
+    "sebi": 0.0001,
+    "stampIntra": 0.003,
+    "stampDel": 0.015,
+    "gst": 18,
+    "stcg": 20,
+    "cess": 4
+  },
+  "brokers": {
+    "INDMONEY": {
+      "label": "INDmoney",
+      "brokIntraPct": 0.1,
+      "brokIntraMin": 2,
+      "brokIntraMax": 20,
+      "brokDelPct": 0.1,
+      "brokDelMin": 2,
+      "brokDelMax": 20,
+      "dp": 18.5
+    },
+    "ZERODHA": {
+      "label": "Zerodha",
+      "brokIntraPct": 0.03,
+      "brokIntraMin": 0,
+      "brokIntraMax": 20,
+      "brokDelPct": 0,
+      "brokDelMin": 0,
+      "brokDelMax": 0,
+      "dp": 13.5
+    },
+    "GROWW": {
+      "label": "Groww",
+      "brokIntraPct": 0.05,
+      "brokIntraMin": 0,
+      "brokIntraMax": 20,
+      "brokDelPct": 0.05,
+      "brokDelMin": 0,
+      "brokDelMax": 20,
+      "dp": 18.5
+    },
+    "DHAN": {
+      "label": "Dhan",
+      "brokIntraPct": 0.03,
+      "brokIntraMin": 0,
+      "brokIntraMax": 20,
+      "brokDelPct": 0,
+      "brokDelMin": 0,
+      "brokDelMax": 0,
+      "dp": 12.5
+    },
+    "ANGELONE": {
+      "label": "Angel One",
+      "brokIntraPct": 0.03,
+      "brokIntraMin": 0,
+      "brokIntraMax": 20,
+      "brokDelPct": 0.1,
+      "brokDelMin": 0,
+      "brokDelMax": 20,
+      "dp": 20
+    },
+    "UPSTOX": {
+      "label": "Upstox",
+      "brokIntraPct": 0.05,
+      "brokIntraMin": 0,
+      "brokIntraMax": 20,
+      "brokDelPct": 0.1,
+      "brokDelMin": 0,
+      "brokDelMax": 20,
+      "dp": 18.5
+    }
+  }
+}

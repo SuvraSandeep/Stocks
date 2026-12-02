@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>INDmoney Real P&L Suite</title>
+  <title>Real P&amp;L Suite</title>
   <style>
     :root, [data-theme="dark"] {
       --bg: #0f172a; --card: #1e293b; --panel: #0b1220; --border: #334155;
@@ -176,7 +176,7 @@
 <body>
   <div class="container">
     <div class="header">
-      <h1>INDmoney Real P&amp;L</h1>
+      <h1>Real P&amp;L Suite</h1>
       <div class="hdr-actions">
         <button class="net-pill live" id="liveToggleBtn" onclick="toggleLiveMode()" aria-pressed="true" title="Switch between Live NSE/BSE prices and Offline manual mode">
           <span class="net-dot"></span><span id="liveToggleLbl">Live</span>
@@ -209,6 +209,10 @@
     <div class="empty" id="emptyState" style="display:none;">No trades in this period. Tap “+ New Trade” to add one, or choose “All trades” above.</div>
 
     <div id="mainForm">
+      <div class="mode-switch-bar" style="margin-bottom:10px;">
+        <label for="brokerSel" style="margin:0; font-size:12.5px; color:var(--text);">Trading app <span id="brokerSyncTag" style="font-size:10.5px; color:var(--muted);"></span></label>
+        <select id="brokerSel" style="width:auto; padding:5px 9px; font-size:12.5px; font-weight:700;" onchange="selectBroker(this.value)"></select>
+      </div>
       <div class="grid-2" style="grid-template-columns: 1.4fr 1fr;">
         <div class="field">
           <label for="stockInput">Stock</label>
@@ -430,15 +434,26 @@
     /* ================= Constants & helpers ================= */
     const KEY = 'indmoney_clean_suite_v2';
     const OLD_KEY = 'indmoney_clean_suite_v1';
+    const BROKERS_JSON_URL = 'https://raw.githubusercontent.com/SuvraSandeep/Stocks/main/brokers.json';
+    let BROKER_PRESETS = {
+      INDMONEY: { label: 'INDmoney', brokIntraPct: 0.1, brokIntraMin: 2, brokIntraMax: 20, brokDelPct: 0.1, brokDelMin: 2, brokDelMax: 20, dp: 18.5 },
+      ZERODHA:  { label: 'Zerodha',  brokIntraPct: 0.03, brokIntraMin: 0, brokIntraMax: 20, brokDelPct: 0, brokDelMin: 0, brokDelMax: 0, dp: 13.5 },
+      GROWW:    { label: 'Groww',    brokIntraPct: 0.05, brokIntraMin: 0, brokIntraMax: 20, brokDelPct: 0.05, brokDelMin: 0, brokDelMax: 20, dp: 18.5 },
+      DHAN:     { label: 'Dhan',     brokIntraPct: 0.03, brokIntraMin: 0, brokIntraMax: 20, brokDelPct: 0, brokDelMin: 0, brokDelMax: 0, dp: 12.5 },
+      ANGELONE: { label: 'Angel One', brokIntraPct: 0.03, brokIntraMin: 0, brokIntraMax: 20, brokDelPct: 0.1, brokDelMin: 0, brokDelMax: 20, dp: 20 },
+      UPSTOX:   { label: 'Upstox',   brokIntraPct: 0.05, brokIntraMin: 0, brokIntraMax: 20, brokDelPct: 0.1, brokDelMin: 0, brokDelMax: 20, dp: 18.5 }
+    };
     const DEFAULT_RATES = {
-      brokPct: 0.1, brokMax: 20, brokMin: 2,
+      brokIntraPct: 0.1, brokIntraMax: 20, brokIntraMin: 2,
+      brokDelPct: 0.1, brokDelMax: 20, brokDelMin: 2,
       sttIntra: 0.025, sttDel: 0.1,
       nse: 0.00307, bse: 0.00375, sebi: 0.0001,
       stampIntra: 0.003, stampDel: 0.015,
       dp: 18.5, gst: 18, stcg: 20, cess: 4
     };
     const RATE_LABELS = [
-      ['brokPct', 'Brokerage %'], ['brokMax', 'Brokerage max ₹/order'], ['brokMin', 'Brokerage min ₹/order'],
+      ['brokIntraPct', 'Intraday brok %'], ['brokIntraMax', 'Intraday max ₹'], ['brokIntraMin', 'Intraday min ₹'],
+      ['brokDelPct', 'Delivery brok %'], ['brokDelMax', 'Delivery max ₹'], ['brokDelMin', 'Delivery min ₹'],
       ['sttIntra', 'STT intraday (sell) %'], ['sttDel', 'STT delivery (each side) %'], ['sebi', 'SEBI fee %'],
       ['nse', 'NSE txn charge %'], ['bse', 'BSE txn charge %'], ['dp', 'DP charge ₹ (delivery sell)'],
       ['stampIntra', 'Stamp intraday (buy) %'], ['stampDel', 'Stamp delivery (buy) %'], ['gst', 'GST %'],
@@ -530,7 +545,7 @@
       return cleanStock({ id: uid(), symbol: '', type: 'INTRADAY', mode: 'SIMPLE', cmp: 0, tax: false, buys: [{ date: localDate() }], sells: [] });
     }
 
-    let stocks = [], rates = { ...DEFAULT_RATES }, range = 'today', theme = 'dark', activeId = null, liveMode = true, customProxy = '';
+    let stocks = [], rates = { ...DEFAULT_RATES }, range = 'today', theme = 'dark', activeId = null, liveMode = true, customProxy = '', activeBroker = 'INDMONEY';
 
     function loadState() {
       let data = null;
@@ -547,11 +562,18 @@
         stocks = cleanStocks(Array.isArray(data) ? data : data.stocks);
         if (data.rates && typeof data.rates === 'object') {
           Object.keys(DEFAULT_RATES).forEach(k => { const v = Number(data.rates[k]); if (Number.isFinite(v) && v >= 0) rates[k] = v; });
+          if (data.rates.brokPct !== undefined && data.rates.brokIntraPct === undefined) {
+            const p = Number(data.rates.brokPct), mn = Number(data.rates.brokMin), mx = Number(data.rates.brokMax);
+            if (Number.isFinite(p) && p >= 0) rates.brokIntraPct = rates.brokDelPct = p;
+            if (Number.isFinite(mn) && mn >= 0) rates.brokIntraMin = rates.brokDelMin = mn;
+            if (Number.isFinite(mx) && mx >= 0) rates.brokIntraMax = rates.brokDelMax = mx;
+          }
         }
         if (RANGE_LABEL[data.range]) range = data.range;
         if (data.theme === 'light') theme = 'light';
         if (typeof data.liveMode === 'boolean') liveMode = data.liveMode;
         if (typeof data.customProxy === 'string') customProxy = data.customProxy.trim();
+        if (typeof data.activeBroker === 'string' && (BROKER_PRESETS[data.activeBroker] || data.activeBroker === 'CUSTOM')) activeBroker = data.activeBroker;
         if (Number(data.activeId)) activeId = Number(data.activeId);
       }
       if (!stocks.length) stocks = [newTrade()];
@@ -560,7 +582,7 @@
     let saveWarned = false;
     function save() {
       try {
-        localStorage.setItem(KEY, JSON.stringify({ v: 2, stocks, rates, range, theme, activeId, liveMode, customProxy }));
+        localStorage.setItem(KEY, JSON.stringify({ v: 2, stocks, rates, range, theme, activeId, liveMode, customProxy, activeBroker }));
       } catch (e) {
         if (!saveWarned) { saveWarned = true; toast('Could not save in this browser – use Backup (JSON) to keep your data.'); }
       }
@@ -617,7 +639,14 @@
 
     function computeFees(buys, sells, type, R) {
       const intra = type === 'INTRADAY';
-      const orderBrok = v => (v <= 0 ? 0 : Math.max(R.brokMin, Math.min(R.brokMax, v * R.brokPct / 100)));
+      const bPct = intra ? R.brokIntraPct : R.brokDelPct;
+      const bMin = intra ? R.brokIntraMin : R.brokDelMin;
+      const bMax = intra ? R.brokIntraMax : R.brokDelMax;
+      const orderBrok = v => {
+        if (v <= 0 || bPct <= 0) return 0;
+        const raw = v * bPct / 100;
+        return bMax > 0 ? Math.max(bMin, Math.min(bMax, raw)) : Math.max(bMin, raw);
+      };
       let buyVal = 0, sellVal = 0, brok = 0, exch = 0;
       const sellDays = new Set();
       const each = (legs, isBuy) => legs.forEach(l => {
@@ -1040,7 +1069,14 @@
 
     function renderRateLabels() {
       const R = rates, f = n => Number(n.toPrecision(6));
-      set('lBrok', `Brokerage (${f(R.brokPct)}% per order, min ₹${f(R.brokMin)}, max ₹${f(R.brokMax)})`);
+      const bTxt = s => {
+        const p = s === 'I' ? R.brokIntraPct : R.brokDelPct;
+        const mn = s === 'I' ? R.brokIntraMin : R.brokDelMin;
+        const mx = s === 'I' ? R.brokIntraMax : R.brokDelMax;
+        if (p <= 0) return '₹0';
+        return `${f(p)}%` + (mn > 0 ? ` min ₹${f(mn)}` : '') + (mx > 0 ? ` max ₹${f(mx)}` : '');
+      };
+      set('lBrok', `Brokerage (Intra: ${bTxt('I')} · Del: ${bTxt('D')})`);
       set('lStt', `STT (${f(R.sttIntra)}% intraday sell / ${f(R.sttDel)}% delivery each side)`);
       set('lExch', `Exchange txn (${f(R.nse)}% NSE / ${f(R.bse)}% BSE)`);
       set('lSebi', `SEBI turnover fee (${f(R.sebi)}%)`);
@@ -1058,9 +1094,9 @@
       const ok = Number.isFinite(v) && v >= 0;
       el.classList.toggle('invalid', !ok);
       if (!ok) return;
-      rates[k] = v; save(); renderRateLabels(); renderLite();
+      rates[k] = v; activeBroker = 'CUSTOM'; renderBrokerSelect(); save(); renderRateLabels(); renderLite();
     }
-    function resetRates() { rates = { ...DEFAULT_RATES }; save(); renderRateInputs(); renderRateLabels(); renderLite(); toast('Default rates restored'); }
+    function resetRates() { activeBroker = 'INDMONEY'; applyBrokerRates('INDMONEY', false); toast('Default INDmoney rates restored'); }
 
     function renderFooterEmpty() {
       set('stickyLabel', 'No trade selected');
@@ -1312,6 +1348,7 @@ ${body}
       }
       save();
       applyLiveModeUI();
+      if (liveMode) syncBrokersJson();
       renderLiveQuoteBox();
       toast(liveMode ? 'Live NSE/BSE mode enabled' : 'Offline mode — manual prices');
     }
@@ -1543,13 +1580,72 @@ ${body}
       if (!e.target.closest('.stock-wrap')) closeSearchDrop();
     });
 
+    /* ================= Multi-Broker Presets & Auto-Sync ================= */
+    function renderBrokerSelect() {
+      const sel = $('brokerSel');
+      if (!sel) return;
+      const opts = Object.keys(BROKER_PRESETS).map(k => `<option value="${esc(k)}">${esc(BROKER_PRESETS[k].label)}</option>`);
+      opts.push('<option value="CUSTOM">Custom (edited)</option>');
+      sel.innerHTML = opts.join('');
+      sel.value = BROKER_PRESETS[activeBroker] || activeBroker === 'CUSTOM' ? activeBroker : 'INDMONEY';
+    }
+
+    function applyBrokerRates(id, notify = true) {
+      const p = BROKER_PRESETS[id];
+      if (!p) return;
+      ['brokIntraPct', 'brokIntraMin', 'brokIntraMax', 'brokDelPct', 'brokDelMin', 'brokDelMax', 'dp'].forEach(k => {
+        if (Number.isFinite(Number(p[k]))) rates[k] = Number(p[k]);
+      });
+      renderBrokerSelect();
+      renderRateInputs();
+      renderRateLabels();
+      save();
+      renderLite();
+      if (notify) toast(`Switched to ${p.label} charges`);
+    }
+
+    function selectBroker(id) {
+      activeBroker = id;
+      if (id === 'CUSTOM') { save(); toast('Custom mode — edit rates in Tools → Fee settings'); return; }
+      applyBrokerRates(id, true);
+    }
+
+    async function syncBrokersJson() {
+      if (!liveMode) return;
+      const urls = location.protocol === 'file:' ? [BROKERS_JSON_URL] : ['./brokers.json', BROKERS_JSON_URL];
+      for (const u of urls) {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 4000);
+        try {
+          const res = await fetch(u, { signal: ctrl.signal, cache: 'no-cache' });
+          if (!res.ok) continue;
+          const data = await res.json();
+          if (data?.statutory && typeof data.statutory === 'object' && activeBroker !== 'CUSTOM') {
+            Object.keys(data.statutory).forEach(k => {
+              const v = Number(data.statutory[k]);
+              if (k in DEFAULT_RATES && Number.isFinite(v) && v >= 0) rates[k] = v;
+            });
+          }
+          if (data?.brokers && typeof data.brokers === 'object') {
+            BROKER_PRESETS = { ...BROKER_PRESETS, ...data.brokers };
+            if (activeBroker !== 'CUSTOM' && BROKER_PRESETS[activeBroker]) applyBrokerRates(activeBroker, false);
+            else renderBrokerSelect();
+          }
+          if (data?.updated) set('brokerSyncTag', `· synced ${data.updated}`);
+          return;
+        } catch (e) { /* try next */ } finally { clearTimeout(tid); }
+      }
+    }
+
     /* ================= Init ================= */
     loadState();
     applyTheme();
     applyLiveModeUI();
+    renderBrokerSelect();
     renderRateInputs();
     renderRateLabels();
     renderAll();
+    syncBrokersJson();
   </script>
 </body>
 </html>
