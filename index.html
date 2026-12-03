@@ -355,6 +355,41 @@
     .toast button { background: transparent; border: 1px solid currentColor; color: inherit; border-radius: 6px; padding: 3px 9px; font-weight: 800; font-size: 12px; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
+    /* Trading Game Mobile Dock & Ergonomics */
+    .g-mobile-dock { display: none; }
+    @media (max-width: 900px) {
+      #paneGame.active { padding-bottom: 128px; }
+      #paneGame .hero { padding: 10px 12px; margin-bottom: 10px; }
+      #paneGame .hero h1 { font-size: 15.5px; margin-bottom: 2px; }
+      #paneGame .hero p { font-size: 11.5px; }
+      #gQuickPills { flex-wrap: nowrap !important; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; max-width: 100%; padding-bottom: 2px; }
+      #gQuickPills::-webkit-scrollbar { display: none; }
+      #gQuickPills .app-pill { flex: 0 0 auto; white-space: nowrap; min-height: 34px; }
+      #gChartCanvas { height: 210px !important; }
+      #paneGame .mini-btn { min-height: 36px; padding: 6px 10px; font-size: 12px; }
+      .g-mobile-dock {
+        display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 160;
+        background: rgba(13, 18, 28, 0.96); backdrop-filter: blur(12px);
+        border-top: 1px solid var(--border); padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+        box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.45);
+      }
+      [data-theme="light"] .g-mobile-dock { background: rgba(255, 255, 255, 0.96); }
+      .g-mob-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 7px; font-size: 12px; }
+      .g-mob-qty { display: flex; align-items: center; gap: 4px; }
+      .g-mob-qbtn {
+        background: var(--panel); border: 1px solid var(--border); color: var(--text);
+        border-radius: 7px; padding: 4px 9px; font-size: 11.5px; font-weight: 800; min-height: 28px; cursor: pointer;
+      }
+      .g-mob-actions { display: grid; grid-template-columns: 0.9fr 0.7fr 1.2fr 1.2fr; gap: 6px; }
+      .g-mob-btn {
+        border: 1px solid var(--border); border-radius: 10px; min-height: 44px; font-size: 13px;
+        font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;
+        background: var(--panel); color: var(--text); touch-action: manipulation;
+      }
+      .g-mob-buy { background: var(--green); color: #04120d; border-color: transparent; }
+      .g-mob-sell { background: var(--red); color: #fff; border-color: transparent; }
+    }
+
     /* History Graphs & Import Wizard */
     .h-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
     @media (max-width: 760px) { .h-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -891,7 +926,7 @@
           <div class="field" style="margin-bottom:8px;">
             <label for="gQtyIn">Quantity</label>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <input id="gQtyIn" type="number" min="1" step="1" value="5" style="width:76px; background:var(--panel); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:6px 8px; font-weight:700;" />
+              <input id="gQtyIn" type="number" min="1" step="1" value="5" oninput="set('gMobQty','Qty: '+(this.value||1))" style="width:76px; background:var(--panel); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:6px 8px; font-weight:700;" />
               <button type="button" class="mini-btn" onclick="setGameQty(1)">1</button>
               <button type="button" class="mini-btn" onclick="setGameQty(10)">10</button>
               <button type="button" class="mini-btn" onclick="setGameQty(25)">25</button>
@@ -930,6 +965,29 @@
             </div>
           </div>
         </aside>
+      </div>
+
+      <!-- Sticky Mobile Trading Dock (visible <= 900px) -->
+      <div class="g-mobile-dock" id="gMobileDock">
+        <div class="g-mob-top">
+          <div style="display:flex; align-items:center; gap:6px; min-width:0; overflow:hidden; white-space:nowrap;">
+            <strong id="gMobPos">0 qty</strong>
+            <span style="color:var(--muted);">·</span>
+            <strong id="gMobMtm">₹0.00</strong>
+          </div>
+          <div class="g-mob-qty">
+            <span id="gMobQty" style="font-weight:800; color:var(--accent); margin-right:2px;">Qty: 5</span>
+            <button type="button" class="g-mob-qbtn" onclick="setGameQty(1)">1</button>
+            <button type="button" class="g-mob-qbtn" onclick="setGameQty(10)">10</button>
+            <button type="button" class="g-mob-qbtn" onclick="setGameQty('MAX')">Max</button>
+          </div>
+        </div>
+        <div class="g-mob-actions">
+          <button type="button" class="g-mob-btn" id="gMobPlayBtn" onclick="toggleGameAuto(1000)">▶ Play</button>
+          <button type="button" class="g-mob-btn" onclick="gameNextCandle()">⏭ +1</button>
+          <button type="button" class="g-mob-btn g-mob-buy" onclick="gameBuy()">▲ BUY</button>
+          <button type="button" class="g-mob-btn g-mob-sell" onclick="gameSell()">▼ SELL</button>
+        </div>
       </div>
     </section>
 
@@ -3155,6 +3213,7 @@ ${body}
       const p = gAllCandles[gVisCount - 1].c;
       if (val === 'MAX') $('gQtyIn').value = Math.max(1, Math.floor((gCash * 0.98) / Math.max(1, p)));
       else $('gQtyIn').value = val;
+      set('gMobQty', `Qty: ${$('gQtyIn').value}`);
     }
 
     function gameBreakevenPrice() {
@@ -3345,6 +3404,12 @@ ${body}
       $('gEstNetText').className = gQty > 0 ? cls(estNet) : '';
 
       set('gPosText', gQty > 0 ? `${qtyFmt(gQty)} @ ${money(gAvg)}` : '0 qty');
+      set('gMobPos', gQty > 0 ? `${qtyFmt(gQty)} @ ${money(gAvg)}` : '0 qty');
+      if ($('gMobMtm')) {
+        $('gMobMtm').textContent = gQty > 0 ? sgn(estNet) : '₹0.00';
+        $('gMobMtm').className = gQty > 0 ? cls(estNet) : '';
+      }
+      set('gMobQty', `Qty: ${$('gQtyIn').value || 1}`);
       set('gWalletBadge', `Cash: ${money(gCash, 0)}`);
       set('gCandleProg', `Candle #${gVisCount} · Regime: ${gRegime}`);
       set('gRealNet', sgn(gRealNet)); $('gRealNet').className = cls(gRealNet);
@@ -3406,13 +3471,14 @@ ${body}
     function toggleGameAuto(ms) {
       if (gAuto && (!ms || gAutoMs === ms)) {
         clearInterval(gAuto); gAuto = null; gAutoMs = 0;
-        set('gAutoBtn', '▶ Play (1x)'); set('gFastBtn', '⏩ Fast (2x)');
+        set('gAutoBtn', '▶ Play (1x)'); set('gFastBtn', '⏩ Fast (2x)'); set('gMobPlayBtn', '▶ Play');
         return;
       }
       if (gAuto) clearInterval(gAuto);
       gAutoMs = ms || 1000;
       set('gAutoBtn', gAutoMs === 1000 ? '⏸ Pause' : '▶ Play (1x)');
       set('gFastBtn', gAutoMs === 400 ? '⏸ Pause' : '⏩ Fast (2x)');
+      set('gMobPlayBtn', '⏸ Pause');
       gAuto = setInterval(gameMicroTick, Math.round(gAutoMs / 5));
     }
 
