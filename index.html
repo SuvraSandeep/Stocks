@@ -802,7 +802,7 @@
               </div>
               <div id="gLiveCtrls" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
                 <button type="button" class="mini-btn" onclick="pollGameLivePrice(true)">↻ Refresh Tick</button>
-                <span class="muted-note" id="gLiveTickTime">Auto-updating every 5s</span>
+                <span class="muted-note" id="gLiveTickTime">Auto-updating every 10s</span>
               </div>
               <div style="font-size:11.5px; color:var(--muted); display:flex; gap:10px; flex-wrap:wrap;">
                 <span><span style="color:#3b82f6;">---</span> Avg Buy</span>
@@ -2819,7 +2819,7 @@ ${body}
         if (!document.hidden && $('paneGame').classList.contains('active') && gPlayMode === 'LIVE' && liveMode) {
           pollGameLivePrice(false);
         }
-      }, 5000);
+      }, 10000);
     }
     function stopGameLivePoll() {
       if (gLivePoll) { clearInterval(gLivePoll); gLivePoll = null; }
@@ -2827,7 +2827,7 @@ ${body}
     async function pollGameLivePrice(manual = false) {
       if (!liveMode || gPlayMode !== 'LIVE' || !gAllCandles.length) return;
       try {
-        const data = await fetchViaProxy(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(gTicker)}?interval=1m&range=1d&_t=${Date.now()}`);
+        const data = await fetchViaProxy(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(gTicker)}?interval=1m&range=1d`);
         const res = data?.chart?.result?.[0];
         const meta = res?.meta;
         const q = res?.indicators?.quote?.[0];
@@ -2936,7 +2936,7 @@ ${body}
       let loaded = [];
       if (liveMode) {
         try {
-          const data = await fetchViaProxy(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1m&range=1d&_t=${Date.now()}`);
+          const data = await fetchViaProxy(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1m&range=1d`);
           const res = data?.chart?.result?.[0];
           const meta = res?.meta;
           gPrevClose = Number(meta?.chartPreviousClose ?? meta?.previousClose) || 0;
