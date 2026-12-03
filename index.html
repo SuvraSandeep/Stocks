@@ -61,6 +61,7 @@
       padding: 10px 12px; border-radius: 10px; font-size: 14px; outline: none; width: 100%;
       transition: border-color .15s, box-shadow .15s;
     }
+    @media (max-width: 600px) { input, select { font-size: 16px; } }
     input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
     input.invalid { border-color: var(--red) !important; background: var(--red-soft); }
     #stockInput { text-transform: uppercase; }
@@ -70,21 +71,23 @@
     /* Navbar */
     .nav-wrap {
       position: sticky; top: 0; z-index: 120;
-      backdrop-filter: blur(14px);
+      background: var(--bg);
       background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
     }
+    @media (max-width: 640px) { .nav-wrap { position: static; } }
     .nav {
       max-width: 1140px; margin: 0 auto; padding: 10px 16px;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
     }
     .brand { display: flex; align-items: center; gap: 11px; min-width: 0; cursor: pointer; }
     .brand-logo { width: 40px; height: 40px; border-radius: 10px; object-fit: cover; border: 1px solid var(--border); flex-shrink: 0; }
     .brand-title { font-size: 16.5px; font-weight: 900; letter-spacing: -0.02em; color: var(--text); display: block; line-height: 1.15; }
     .brand-sub { font-size: 11.5px; color: var(--muted); display: block; line-height: 1.25; }
 
-    .nav-tabs { display: flex; gap: 4px; background: var(--panel); padding: 3px; border-radius: 10px; border: 1px solid var(--border); }
-    .nav-tab { border: none; background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 700; padding: 6px 12px; border-radius: 7px; }
+    .nav-tabs { display: flex; gap: 4px; background: var(--panel); padding: 3px; border-radius: 10px; border: 1px solid var(--border); overflow-x: auto; max-width: 100%; }
+    .nav-tab { border: none; background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 700; padding: 6px 12px; border-radius: 7px; white-space: nowrap; }
     .nav-tab.active { background: var(--card); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.2); }
 
     .hdr-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
@@ -132,12 +135,13 @@
     /* Broker pill selector */
     .broker-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(86px, 1fr)); gap: 7px; margin-bottom: 14px; }
     .broker-pill { background: var(--panel); border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 7px 6px; text-align: center; font-size: 12px; font-weight: 700; }
-    .broker-pill small { display: block; font-size: 10px; font-weight: 600; color: var(--muted); margin-top: 1px; }
+    .broker-pill small { display: block; font-size: 11px; font-weight: 600; color: var(--muted); margin-top: 2px; }
     .broker-pill.active { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
 
     /* Form */
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
-    @media (max-width: 500px) { .grid-2 { grid-template-columns: 1fr; } }
+    .grid-stock { grid-template-columns: 1.35fr 1fr; }
+    @media (max-width: 500px) { .grid-2, .grid-stock { grid-template-columns: 1fr; } }
     .field { display: flex; flex-direction: column; min-width: 0; }
     label { font-size: 11.5px; color: var(--muted); margin-bottom: 4px; font-weight: 700; display: flex; justify-content: space-between; gap: 6px; }
     .mini-btn { background: var(--panel); border: 1px solid var(--border); color: var(--text); font-size: 11.5px; font-weight: 700; padding: 6px 10px; border-radius: 8px; }
@@ -221,7 +225,8 @@
     .err-note ul, .warn-note ul { margin: 0; padding-left: 16px; }
 
     /* Right Column: Truth Receipt */
-    .receipt { position: sticky; top: 74px; }
+    .receipt { position: sticky; top: 76px; }
+    @media (min-width: 900px) and (max-width: 1080px) { .receipt { top: 116px; } }
     .hero-pnl { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
     .witty-badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 9px; background: var(--gold-soft); color: var(--gold); margin-bottom: 8px; line-height: 1.35; }
     .witty-badge.pos { background: var(--green-soft); color: var(--green); }
@@ -288,8 +293,9 @@
     /* Mobile Sticky Footer */
     .sticky-footer { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border); padding: 9px 14px; display: flex; justify-content: center; z-index: 110; box-shadow: 0 -6px 20px rgba(0,0,0,0.45); }
     @media (min-width: 900px) { .sticky-footer { display: none; } }
+    body.non-calc .sticky-footer { display: none; }
     .sticky-inner { width: 100%; max-width: 600px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .sticky-pnl-label { font-size: 10.5px; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+    .sticky-pnl-label { font-size: 11.5px; color: var(--muted); text-transform: uppercase; font-weight: 700; }
     .sticky-pnl-val { font-size: 18px; font-weight: 900; }
     .sticky-be { font-size: 11px; color: var(--accent); font-weight: 600; }
 
@@ -305,7 +311,7 @@
   <!-- Website Navbar -->
   <header class="nav-wrap">
     <nav class="nav">
-      <div class="brand" onclick="switchPane('calc')" role="button" tabindex="0" aria-label="Go to Calculator">
+      <div class="brand" onclick="switchPane('calc')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();switchPane('calc');}" role="button" tabindex="0" aria-label="Go to Calculator">
         <img src="assets/jebmekitna-logo.jpg" alt="JebMeKitna logo" class="brand-logo" onerror="this.style.display='none'" />
         <div>
           <span class="brand-title">JebMeKitna</span>
@@ -391,7 +397,7 @@
             </div>
           </div>
 
-          <div class="grid-2" style="grid-template-columns: 1.35fr 1fr;">
+          <div class="grid-2 grid-stock">
             <div class="field">
               <label for="stockInput">Stock (NSE / BSE)</label>
               <div class="stock-wrap">
@@ -897,6 +903,7 @@
         $(tId).classList.toggle('active', on);
         $(tId).setAttribute('aria-selected', String(on));
       });
+      document.body.classList.toggle('non-calc', name !== 'calc');
       if (name === 'brokers') renderBrokerTable();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -1282,7 +1289,7 @@
           if (b.rem <= 0) continue;
           const take = Math.min(b.rem, sRem);
           b.rem -= take; sRem -= take;
-          const sameDay = !!(b.date && sl.date && b.date === sl.date);
+          const sameDay = !sl.projected && !!(b.date && sl.date && b.date === sl.date);
           if (sameDay) {
             intraQty += take; sIntra += take;
             intraBuyVal += take * b.price; intraSellVal += take * sl.price;
@@ -1319,23 +1326,45 @@
       sells.forEach(l => { net[l.exch] -= l.qty; });
       const pos = ['NSE', 'BSE'].filter(e => net[e] > 0);
       const sum = pos.reduce((a, e) => a + net[e], 0);
-      if (sum === open) return pos.map(e => ({ qty: net[e], price, exch: e, date }));
+      if (sum === open) return pos.map(e => ({ qty: net[e], price, exch: e, date, projected: true }));
       const main = pos.length ? pos.slice().sort((a, b) => net[b] - net[a])[0] : 'NSE';
-      return [{ qty: open, price, exch: main, date }];
+      return [{ qty: open, price, exch: main, date, projected: true }];
     }
 
     function calcMetrics(s, R = rates) {
-      const buys = s.buys.map(norm), sells = s.sells.map(norm);
+      const buys = s.buys.map(norm), rawSells = s.sells.map(norm);
       const sum = (arr, f) => arr.reduce((a, l) => a + f(l), 0);
       const totBuyQty = sum(buys, l => l.qty), totBuyVal = sum(buys, l => l.qty * l.price);
+      const rawSellQty = sum(rawSells, l => l.qty);
+      // Cap matched sells at totBuyQty in FIFO order so oversold shares don't distort fees/averages
+      let capRem = totBuyQty;
+      const sells = rawSells.map(l => {
+        if (capRem <= 0 || l.qty <= 0) return { ...l, qty: 0 };
+        const take = Math.min(l.qty, capRem);
+        capRem -= take;
+        return { ...l, qty: take };
+      });
       const totSellQty = sum(sells, l => l.qty), totSellVal = sum(sells, l => l.qty * l.price);
       const avgBuy = totBuyQty > 0 ? totBuyVal / totBuyQty : 0;
       const avgSell = totSellQty > 0 ? totSellVal / totSellQty : 0;
       const matchedQty = Math.min(totBuyQty, totSellQty);
       const openQty = Math.max(0, totBuyQty - totSellQty);
-      const grossRealised = matchedQty > 0 ? (avgSell - avgBuy) * matchedQty : 0;
-      const cmp = s.cmp > 0 ? s.cmp : avgBuy;
-      const openMtm = openQty > 0 ? (cmp - avgBuy) * openQty : 0;
+
+      // FIFO cost basis for matched vs open shares
+      const bSorted = buys.filter(l => l.qty > 0).map((l, i) => ({ ...l, idx: i })).sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || a.idx - b.idx);
+      let mRem = matchedQty, matchedBuyVal = 0;
+      for (const b of bSorted) {
+        if (mRem <= 0) break;
+        const take = Math.min(b.qty, mRem);
+        matchedBuyVal += take * b.price;
+        mRem -= take;
+      }
+      const openBuyVal = Math.max(0, totBuyVal - matchedBuyVal);
+      const openAvgBuy = openQty > 0 ? openBuyVal / openQty : avgBuy;
+
+      const grossRealised = matchedQty > 0 ? totSellVal - matchedBuyVal : 0;
+      const cmp = s.cmp > 0 ? s.cmp : openAvgBuy;
+      const openMtm = openQty > 0 ? (cmp - openAvgBuy) * openQty : 0;
 
       const paid = computeFees(buys, sells, s.type, R);
       const exitDate = exitDateOf(s);
@@ -1346,20 +1375,27 @@
       const grossTotal = grossRealised + openMtm;
       const netBeforeTax = grossTotal - totalFees;
       const taxable = s.type === 'DELIVERY' && s.tax;
-      const tax = taxable && netBeforeTax > 0 ? netBeforeTax * R.stcg / 100 * (1 + R.cess / 100) : 0;
+      const applyTax = bt => taxable && bt > 0 ? bt * R.stcg / 100 * (1 + R.cess / 100) : 0;
+      const tax = applyTax(netBeforeTax);
       const net = netBeforeTax - tax;
 
       let breakeven = 0;
       if (totBuyQty > 0 && avgBuy > 0) {
         if (openQty > 0) {
-          let p = avgBuy;
-          for (let i = 0; i < 8; i++) p = avgBuy + (paid.total + exitFeesAt(p) - grossRealised) / openQty;
+          let p = openAvgBuy;
+          for (let i = 0; i < 8; i++) p = openAvgBuy + (paid.total + exitFeesAt(p) - grossRealised) / openQty;
           breakeven = p;
         } else {
-          breakeven = avgBuy + paid.total / totBuyQty;
+          let p = avgBuy;
+          const beLegs = px => sells.filter(l => l.qty > 0).map(l => ({ ...l, price: px }));
+          for (let i = 0; i < 8; i++) p = avgBuy + computeFees(buys, beLegs(p), s.type, R).total / totBuyQty;
+          breakeven = p;
         }
       }
-      const netAt = p => grossRealised + (p - avgBuy) * openQty - paid.total - exitFeesAt(p);
+      const netAt = p => {
+        const bt = grossRealised + (p - openAvgBuy) * openQty - paid.total - exitFeesAt(p);
+        return bt - applyTax(bt);
+      };
       const side = (legs, ex) => legs.filter(l => l.exch === ex).reduce((a, l) => a + l.qty, 0);
       const exchMismatch = s.type === 'INTRADAY' && side(buys, 'NSE') > 0 && side(buys, 'BSE') > 0 &&
         (side(buys, 'NSE') !== side(sells, 'NSE') || side(buys, 'BSE') !== side(sells, 'BSE'));
@@ -1367,11 +1403,11 @@
       const bd = legDates(s.buys), sd = legDates(s.sells);
       const firstBuy = bd[0] || '', lastBuy = bd[bd.length - 1] || '';
       const lastSell = openQty > 0 ? (sd.concat(exitDate).sort().pop()) : (sd[sd.length - 1] || '');
-      const heldDays = firstBuy && lastSell ? daysBetween(firstBuy, lastSell) : 0;
+      const heldDays = firstBuy && lastSell ? Math.max(0, daysBetween(firstBuy, lastSell)) : 0;
 
       return {
         status: totBuyQty <= 0 || totBuyVal <= 0 ? 'EMPTY' : (openQty > 0 ? 'OPEN' : 'CLOSED'),
-        totBuyQty, totBuyVal, avgBuy, totSellQty, totSellVal, avgSell, matchedQty, openQty, oversold: Math.max(0, totSellQty - totBuyQty),
+        totBuyQty, totBuyVal, avgBuy, totSellQty, totSellVal, avgSell, matchedQty, openQty, oversold: Math.max(0, rawSellQty - totBuyQty),
         cmp, grossRealised, openMtm, grossTotal, paid, exitFees, totalFees, netBeforeTax, taxable, tax, net,
         booked: grossRealised - paid.total, roi: totBuyVal > 0 ? net / totBuyVal * 100 : 0,
         breakeven, netAt, exchMismatch, exitDate, firstBuy, lastBuy, lastSell, heldDays
@@ -1384,7 +1420,7 @@
         const m = calcMetrics(s);
         if (m.status === 'EMPTY') return;
         t.count++; t.gross += m.grossTotal; t.fees += m.totalFees; t.netBT += m.netBeforeTax;
-        if (m.taxable) t.pool += m.netBeforeTax;
+        if (m.taxable && m.status === 'CLOSED') t.pool += m.netBeforeTax;
         if (m.status === 'OPEN') t.open++;
         else if (m.net >= 0) t.wins++; else t.losses++;
       });
@@ -1457,7 +1493,12 @@
     /* ================= Actions ================= */
     function setRange(v) { if (!RANGE_LABEL[v]) return; range = v; save(); renderAll(); }
     function toggleTheme() { theme = theme === 'dark' ? 'light' : 'dark'; applyTheme(); save(); }
-    function applyTheme() { document.documentElement.setAttribute('data-theme', theme); $('themeBtn').textContent = theme === 'dark' ? '☀' : '🌙'; }
+    function applyTheme() {
+      document.documentElement.setAttribute('data-theme', theme);
+      $('themeBtn').textContent = theme === 'dark' ? '☀' : '🌙';
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.content = theme === 'dark' ? '#000000' : '#f8fafc';
+    }
 
     function setSkillMode(mode) {
       skillMode = mode === 'EXPERT' ? 'EXPERT' : 'BEGINNER';
@@ -1544,15 +1585,17 @@
 
     function syncFromSimple() {
       const s = cur(); if (!s) return;
-      const bp = num($('sBuyPrice').value), sp = num($('sSellPrice').value);
-      const q = num($('sQty').value), ex = $('sExch').value;
-      const sq = $('sSellQty').value === '' ? q : num($('sSellQty').value);
+      if (skillMode === 'BEGINNER' && s.mode === 'PRO') { toast('This trade has multiple split orders — switch to Expert mode to edit.'); return; }
+      const bp = Math.max(0, num($('sBuyPrice').value)), sp = Math.max(0, num($('sSellPrice').value));
+      const q = Math.max(0, num($('sQty').value)), ex = $('sExch').value;
+      const sq = $('sSellQty').value === '' ? q : Math.max(0, num($('sSellQty').value));
       const bd = isDate($('sBuyDate').value) ? $('sBuyDate').value : (s.buys[0]?.date || localDate());
       const sd = isDate($('sSellDate').value) ? $('sSellDate').value : '';
       s.buys = [{ id: s.buys[0]?.id ?? uid(), qty: q, price: bp, exch: ex, date: bd }];
       if (sp > 0) s.sells = [{ id: s.sells[0]?.id ?? uid(), qty: sq, price: sp, exch: ex, date: sd || exitDateOf(s) }];
       else { s.sells = []; s.exitDate = sd; $('exitDateInput').value = exitDateOf(s); }
-      syncIntraday(s); save(); renderLite();
+      $('liveExchSel').value = ex;
+      syncIntraday(s); save(); renderLite(); renderLiveQuoteBox();
     }
     function setIntradayDate(val) {
       const s = cur(); if (!s || !isDate(val)) return;
@@ -1668,7 +1711,10 @@
       $('proIntraDateInput').value = intradayDate(s);
 
       const isSimple = skillMode === 'BEGINNER' ? true : s.mode === 'SIMPLE';
-      $('beginnerProNote').style.display = skillMode === 'BEGINNER' && s.mode === 'PRO' ? 'inline' : 'none';
+      const lockedPro = skillMode === 'BEGINNER' && s.mode === 'PRO';
+      $('beginnerProNote').style.display = lockedPro ? 'inline' : 'none';
+      $('beginnerProNote').innerHTML = lockedPro ? `Split order (${s.buys.length}B/${s.sells.length}S) · <button type="button" class="mini-btn" style="padding:2px 7px;" onclick="setSkillMode('EXPERT')">Edit in Expert</button>` : '';
+      $('simpleView').querySelectorAll('input, select, button').forEach(el => { el.disabled = lockedPro; });
       $('btnSimpleMode').classList.toggle('active', s.mode === 'SIMPLE');
       $('btnProMode').classList.toggle('active', s.mode !== 'SIMPLE');
       $('btnSimpleMode').setAttribute('aria-pressed', s.mode === 'SIMPLE');
@@ -1866,7 +1912,7 @@
       if (m.status === 'EMPTY') { toast('Enter trade details first.'); return; }
       const bName = BROKER_PRESETS[activeBroker]?.label || 'Custom';
       const txt = `${s.symbol || 'TRADE'} (${s.type} · ${bName})\nBuy: ${qtyFmt(m.totBuyQty)} @ ${money(m.avgBuy)} | ${m.openQty > 0 ? 'CMP' : 'Sell'}: ${money(m.openQty > 0 ? m.cmp : m.avgSell)}\nGross: ${sgn(m.grossTotal)} | Charges: -${money(m.totalFees)}\nNet In-Hand: ${arrowSgn(m.net)} (${r2(m.roi).toFixed(2)}%)\n— Checked with JebMeKitna`;
-      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).then(() => toast('Summary copied to clipboard!'));
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).then(() => toast('Summary copied to clipboard!')).catch(() => toast('Could not copy — please copy manually.'));
       else toast('Copy not supported in this browser.');
     }
 
@@ -1879,15 +1925,15 @@
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 1500);
     }
-    const REPORT_HEAD = ['Buy Date', 'Sell Date', 'Days Held', 'Stock', 'Segment', 'Status', 'Buy Qty', 'Avg Buy', 'Sell Qty', 'Avg Sell', 'Open Qty', 'Exit Price',
+    const REPORT_HEAD = ['Buy Date', 'Sell Date', 'Days Held', 'Stock', 'Segment', 'Exchange', 'Status', 'Buy Qty', 'Avg Buy', 'Sell Qty', 'Avg Sell', 'Open Qty', 'Exit Price',
       'Breakeven', 'Realised Gross', 'Open MTM', 'Brokerage', 'STT+Stamp+Exch+SEBI', 'DP Fee', 'GST', 'Est. Exit Fees', 'Total Fees', 'Tax', 'Net P&L'];
-    const NUM0 = 13;
+    const NUM0 = 14;
     function reportData() {
       const list = visible().filter(s => calcMetrics(s).status !== 'EMPTY');
       const rows = list.map(s => {
         const m = calcMetrics(s), p = m.paid;
         const sell = m.lastSell ? (m.openQty > 0 ? `${m.lastSell} (planned)` : m.lastSell) : '';
-        return [m.firstBuy, sell, m.heldDays, s.symbol || '(unnamed)', s.type, m.status, m.totBuyQty, r2(m.avgBuy), m.totSellQty, r2(m.avgSell), m.openQty,
+        return [m.firstBuy, sell, m.heldDays, s.symbol || '(unnamed)', s.type, s.buys[0]?.exch || 'NSE', m.status, m.totBuyQty, r2(m.avgBuy), m.totSellQty, r2(m.avgSell), m.openQty,
           m.openQty > 0 ? r2(m.cmp) : '', r2(m.breakeven), r2(m.grossRealised), r2(m.openMtm), r2(p.brok), r2(p.stt + p.exch + p.sebi + p.stamp),
           r2(p.dp), r2(p.gst), r2(m.exitFees), r2(m.totalFees), r2(m.tax), r2(m.net)];
       });
@@ -1912,9 +1958,10 @@
     function exportExcel() {
       const { rows, total } = reportData();
       if (!rows.length) { toast('Nothing to export in this period.'); return; }
+      const safeStr = v => { const s = String(v ?? ''); return /^[=+\-@]/.test(s) ? "'" + s : s; };
       const td = (v, extra = '') => typeof v === 'number'
         ? `<td style="border:1px solid #CBD5E1;padding:6px;text-align:right;mso-number-format:'0\\.00';${extra}">${v}</td>`
-        : `<td style="border:1px solid #CBD5E1;padding:6px;${extra}">${esc(v)}</td>`;
+        : `<td style="border:1px solid #CBD5E1;padding:6px;${extra}">${esc(safeStr(v))}</td>`;
       const last = REPORT_HEAD.length - 1;
       const body = rows.map((r, i) => {
         const win = r[last] >= 0;
@@ -1931,7 +1978,7 @@ ${body}
       download(doc, 'application/vnd.ms-excel;charset=utf-8', `JebMeKitna_PnL_${range}_${localDate()}.xls`);
     }
     function exportJson() {
-      download(JSON.stringify({ v: 2, exportedAt: new Date().toISOString(), stocks, rates }, null, 2),
+      download(JSON.stringify({ v: 2, exportedAt: new Date().toISOString(), stocks, rates, activeBroker, skillMode }, null, 2),
         'application/json', `JebMeKitna_backup_${localDate()}.json`);
     }
     function importJson(input) {
@@ -1949,6 +1996,8 @@ ${body}
             Object.keys(DEFAULT_RATES).forEach(k => { const x = Number(data.rates[k]); if (Number.isFinite(x) && x >= 0) rates[k] = x; });
             renderRateInputs(); renderRateLabels();
           }
+          if (typeof data.activeBroker === 'string' && (BROKER_PRESETS[data.activeBroker] || data.activeBroker === 'CUSTOM')) activeBroker = data.activeBroker;
+          if (data.skillMode === 'EXPERT' || data.skillMode === 'BEGINNER') { skillMode = data.skillMode; applySkillModeUI(); }
           activeId = stocks[0].id; range = 'all';
           save(); renderAll(); toast(`Imported ${list.length} trade(s)`, snap);
         } catch (e) { toast('That file is not a valid backup.'); }
@@ -1992,13 +2041,16 @@ ${body}
           const rows = parseCsvRows(String(rd.result || '').replace(/^\ufeff/, ''));
           if (rows.length < 2) { toast('CSV looks empty.'); return; }
           const hdr = rows[0].map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
-          const col = (...names) => hdr.findIndex(h => names.some(n => h.includes(n)));
+          const col = (...names) => {
+            for (const n of names) { const idx = hdr.findIndex(h => h.includes(n)); if (idx >= 0) return idx; }
+            return -1;
+          };
           const iBuyQty = col('buyqty'), iAvgBuy = col('avgbuy'), iStock = col('stock');
           let imported = [];
 
           // Format 1: JebMeKitna's own exported CSV report
           if (iBuyQty >= 0 && iAvgBuy >= 0 && iStock >= 0) {
-            const iBuyDt = col('buydate'), iSellDt = col('selldate'), iSeg = col('segment');
+            const iBuyDt = col('buydate'), iSellDt = col('selldate'), iSeg = col('segment'), iExch = col('exchange');
             const iSellQty = col('sellqty'), iAvgSell = col('avgsell'), iExitP = col('exitprice');
             for (let r = 1; r < rows.length; r++) {
               const c = rows[r];
@@ -2007,31 +2059,35 @@ ${body}
               const bq = Math.abs(num(c[iBuyQty])), bp = Math.abs(num(c[iAvgBuy]));
               if (!(bq > 0) || !(bp > 0)) continue;
               const bDt = iBuyDt >= 0 ? normCsvDate(c[iBuyDt]) : localDate();
-              const sDtRaw = iSellDt >= 0 ? String(c[iSellDt] || '').replace(/\s*\(planned\)/i, '').trim() : '';
-              const sDt = sDtRaw ? normCsvDate(sDtRaw) : '';
+              const rawSell = iSellDt >= 0 ? String(c[iSellDt] || '').trim() : '';
+              const isPlanned = /\(planned\)/i.test(rawSell);
+              const sDtClean = rawSell.replace(/\s*\(planned\)/i, '').trim();
+              const sDt = sDtClean ? normCsvDate(sDtClean) : '';
               const sq = iSellQty >= 0 ? Math.abs(num(c[iSellQty])) : 0;
               const sp = iAvgSell >= 0 ? Math.abs(num(c[iAvgSell])) : 0;
               const cmp = iExitP >= 0 ? Math.abs(num(c[iExitP])) : 0;
               const seg = iSeg >= 0 && String(c[iSeg] || '').toUpperCase() === 'DELIVERY' ? 'DELIVERY' : 'INTRADAY';
-              const sells = sq > 0 && sp > 0 ? [{ id: uid(), qty: sq, price: sp, exch: 'NSE', date: sDt || bDt }] : [];
+              const exch = iExch >= 0 && String(c[iExch] || '').toUpperCase().includes('BSE') ? 'BSE' : 'NSE';
+              const sells = sq > 0 && sp > 0 ? [{ id: uid(), qty: sq, price: sp, exch, date: isPlanned ? bDt : (sDt || bDt) }] : [];
               imported.push(cleanStock({
                 id: uid(), symbol: sym, type: seg, mode: 'SIMPLE', cmp,
-                exitDate: !sells.length && sDt ? sDt : '',
-                buys: [{ id: uid(), qty: bq, price: bp, exch: 'NSE', date: bDt }],
+                exitDate: isPlanned && sDt ? sDt : '',
+                buys: [{ id: uid(), qty: bq, price: bp, exch, date: bDt }],
                 sells
               }));
             }
           } else {
             // Format 2: Broker tradebook CSV (Zerodha, Groww, INDmoney, etc.)
             const iSym = col('tradingsymbol', 'symbol', 'stock', 'scrip');
-            const iSide = col('tradetype', 'transaction', 'buysell', 'side', 'type');
+            const iSide = col('tradetype', 'buysell', 'transactiontype', 'transaction', 'side', 'type');
             const iQty = col('quantity', 'qty');
             const iPrice = col('price', 'rate');
             const iDate = col('tradedate', 'executiontime', 'orderdate', 'date');
             const iExch = col('exchange', 'exch');
             if (iSym < 0 || iQty < 0 || iPrice < 0) { toast('Could not detect Symbol, Qty, and Price columns.'); return; }
 
-            const map = {};
+            // Split closed same-day cycles into separate trades instead of merging across months
+            const bySym = {};
             for (let r = 1; r < rows.length; r++) {
               const cells = rows[r];
               const sym = cleanSym(cells[iSym]);
@@ -2041,12 +2097,25 @@ ${body}
               const isSell = sideRaw.includes('SELL') || sideRaw === 'S';
               const exch = iExch >= 0 && String(cells[iExch] || '').toUpperCase().includes('BSE') ? 'BSE' : 'NSE';
               const dt = iDate >= 0 ? normCsvDate(cells[iDate]) : localDate();
-              if (!map[sym]) map[sym] = { buys: [], sells: [] };
-              map[sym][isSell ? 'sells' : 'buys'].push({ id: uid(), qty: q, price: p, exch, date: dt });
+              if (!bySym[sym]) bySym[sym] = [];
+              bySym[sym].push({ side: isSell ? 'sells' : 'buys', leg: { id: uid(), qty: q, price: p, exch, date: dt } });
             }
-            imported = Object.entries(map).filter(([, g]) => g.buys.length).map(([sym, g]) => {
-              const dSet = new Set(g.buys.concat(g.sells).map(l => l.date));
-              return cleanStock({ id: uid(), symbol: sym, type: dSet.size > 1 || !g.sells.length ? 'DELIVERY' : 'INTRADAY', mode: g.buys.length > 1 || g.sells.length > 1 ? 'PRO' : 'SIMPLE', buys: g.buys, sells: g.sells });
+            Object.entries(bySym).forEach(([sym, orders]) => {
+              orders.sort((a, b) => a.leg.date.localeCompare(b.leg.date));
+              let curB = [], curS = [], netQ = 0;
+              orders.forEach(o => {
+                if (o.side === 'buys') { curB.push(o.leg); netQ += o.leg.qty; }
+                else if (curB.length) { curS.push(o.leg); netQ -= o.leg.qty; }
+                if (curB.length && netQ === 0) {
+                  const dSet = new Set(curB.concat(curS).map(l => l.date));
+                  imported.push(cleanStock({ id: uid(), symbol: sym, type: dSet.size > 1 ? 'DELIVERY' : 'INTRADAY', mode: curB.length > 1 || curS.length > 1 ? 'PRO' : 'SIMPLE', buys: curB, sells: curS }));
+                  curB = []; curS = []; netQ = 0;
+                }
+              });
+              if (curB.length) {
+                const dSet = new Set(curB.concat(curS).map(l => l.date));
+                imported.push(cleanStock({ id: uid(), symbol: sym, type: dSet.size > 1 || !curS.length ? 'DELIVERY' : 'INTRADAY', mode: curB.length > 1 || curS.length > 1 ? 'PRO' : 'SIMPLE', buys: curB, sells: curS }));
+              }
             });
           }
 
@@ -2156,14 +2225,15 @@ ${body}
         }).join('');
       } catch (e) {
         if (seq !== searchSeq) return;
-        drop.innerHTML = '<div class="search-msg">Live proxy not reachable — set a Worker URL in Tools, run Start Live P&amp;L.bat on PC, or switch to Offline.</div>';
+        drop.innerHTML = location.protocol === 'file:'
+          ? '<div class="search-msg">Live proxy not reachable — set a Worker URL in Tools, run Start Live P&amp;L.bat on PC, or switch to Offline.</div>'
+          : '<div class="search-msg">Unable to reach live market feed — check your internet connection or switch to Offline.</div>';
       }
     }
     function selectSearchResult(sym, exch) {
       const s = cur(); if (!s) return;
       s.symbol = cleanSym(sym);
-      if (s.mode === 'SIMPLE') { s.buys.forEach(b => { b.exch = exch; }); s.sells.forEach(sl => { sl.exch = exch; }); }
-      else if (s.buys[0]) s.buys[0].exch = exch;
+      s.buys.concat(s.sells).forEach(l => { l.exch = exch; });
       $('liveExchSel').value = exch;
       closeSearchDrop(); save(); renderAll(); fetchCurrentQuote(true);
     }
@@ -2230,7 +2300,7 @@ ${body}
       autoRefresh = !autoRefresh; clearInterval(autoTimer);
       if (autoRefresh && liveMode) {
         fetchCurrentQuote(true);
-        autoTimer = setInterval(() => { if (liveMode && cur()?.symbol) fetchCurrentQuote(true); }, 30000);
+        autoTimer = setInterval(() => { if (!document.hidden && liveMode && cur()?.symbol) fetchCurrentQuote(true); }, 30000);
       }
       const btn = $('liveAutoBtn');
       btn.setAttribute('aria-pressed', String(autoRefresh));
@@ -2322,6 +2392,9 @@ ${body}
     renderRateLabels();
     renderAll();
     syncBrokersJson();
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
   </script>
 </body>
 </html>
