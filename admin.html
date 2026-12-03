@@ -249,8 +249,8 @@
     }
     (function initAdmin() {
       const cfg = getCfg();
-      if (cfg.url) document.getElementById('sbUrlIn').value = cfg.url;
-      if (cfg.key) document.getElementById('sbKeyIn').value = cfg.key;
+      if (cfg.url) { document.getElementById('sbUrlIn').value = cfg.url; if (SUPABASE_CFG.url) document.getElementById('sbUrlIn').style.display = 'none'; }
+      if (cfg.key) { document.getElementById('sbKeyIn').value = cfg.key; if (SUPABASE_CFG.anonKey) document.getElementById('sbKeyIn').style.display = 'none'; }
       session = readHashSession() || JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
       if (session && session.access_token) loadOverview();
     })();

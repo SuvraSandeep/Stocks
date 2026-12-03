@@ -751,42 +751,70 @@
     <section id="paneGame" class="view-pane">
       <div class="hero">
         <div>
-          <h1>JebBachao Arena — Practice With Real Market Candles</h1>
-          <p>Trade ₹1,00,000 virtual cash on real <strong>NIFTY 50, BANK NIFTY, SENSEX</strong>, or any NSE/BSE stock—with real Indian brokerage, STT, DP &amp; 18% GST deducted.</p>
+          <h1>JebBachao Arena — Live Market Paper Trading</h1>
+          <p>Trade ₹10,00,000 virtual cash on real <strong>NSE/BSE candles</strong>. Watch your <strong>Gross P&amp;L</strong> fight real brokerage, STT, DP &amp; 18% GST in real time.</p>
         </div>
         <div class="hero-badges">
           <span class="h-badge" id="gSourceBadge">Loading market feed…</span>
-          <span class="h-badge" id="gWalletBadge" style="color:var(--green); border-color:rgba(16,185,129,0.4);">Pocket: ₹1,00,000</span>
+          <span class="h-badge" id="gWalletBadge" style="color:var(--green); border-color:rgba(16,185,129,0.4);">Cash: ₹10,00,000</span>
         </div>
       </div>
 
       <div class="workspace">
         <div class="card">
-          <div class="step-head">
-            <span class="step-title">1. Pick or Search Stock / Index</span>
-            <button class="mini-btn" type="button" onclick="resetGameSession()">↻ Reset ₹1L</button>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <div class="app-pills" id="gQuickPills" style="margin:0;">
+              <button type="button" class="app-pill active" onclick="pickGameQuick('^NSEI','NIFTY 50',this)">NIFTY 50</button>
+              <button type="button" class="app-pill" onclick="pickGameQuick('^NSEBANK','BANK NIFTY',this)">BANK NIFTY</button>
+              <button type="button" class="app-pill" onclick="pickGameQuick('RELIANCE.NS','RELIANCE',this)">RELIANCE</button>
+              <button type="button" class="app-pill" onclick="pickGameQuick('TATASTEEL.NS','TATASTEEL',this)">TATASTEEL</button>
+              <button type="button" class="app-pill" onclick="pickGameQuick('ZOMATO.NS','ZOMATO',this)">ZOMATO</button>
+            </div>
+            <button class="mini-btn" type="button" onclick="resetGameSession()">↻ Reset ₹10L</button>
           </div>
+
           <div class="stock-wrap" style="margin-bottom:10px;">
-            <input id="gSearchInput" maxlength="24" autocomplete="off" placeholder="Search any stock or index (e.g. INFY, HAL, NIFTY)…" onkeydown="if(event.key==='Enter'){event.preventDefault();searchGameStock();}" />
+            <input id="gSearchInput" maxlength="24" autocomplete="off" placeholder="Search any NSE/BSE stock or index (e.g. INFY, HAL, TATAMOTORS)…" onkeydown="if(event.key==='Enter'){event.preventDefault();searchGameStock();}" />
             <button class="search-btn" type="button" onclick="searchGameStock()" title="Search &amp; load real candles">🔍</button>
             <div class="search-drop" id="gSearchDrop"></div>
           </div>
 
-          <div class="grid-2" style="grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));">
-            <div class="field">
-              <label for="gInstSel">Quick Pick</label>
-              <select id="gInstSel" onchange="loadGameChartData(this.value, this.options[this.selectedIndex].text)">
-                <option value="^NSEI">NIFTY 50</option>
-                <option value="^NSEBANK">BANK NIFTY</option>
-                <option value="^BSESN">SENSEX</option>
-                <option value="RELIANCE.NS">RELIANCE</option>
-                <option value="TATASTEEL.NS">TATASTEEL</option>
-                <option value="ZOMATO.NS">ZOMATO</option>
-              </select>
+          <div class="live-box" style="margin-bottom:10px; padding:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+              <div>
+                <strong id="gSymTitle" style="font-size:16px;">NIFTY 50</strong>
+                <span id="gLivePrice" style="font-size:20px; font-weight:900; margin-left:8px;">—</span>
+                <span id="gChgBadge" style="font-size:12.5px; font-weight:700; margin-left:6px;"></span>
+              </div>
+              <div class="muted-note" id="gCandleProg">Candle 0 / 0 · 5m</div>
             </div>
+            <canvas id="gChartCanvas" style="width:100%; height:270px; display:block; border-radius:10px; background:var(--bg); border:1px solid var(--border);"></canvas>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:10px;">
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="mini-btn" onclick="gameNextCandle()">⏭ Next Candle</button>
+                <button type="button" class="mini-btn" id="gAutoBtn" onclick="toggleGameAuto()">▶ Live Play (1s)</button>
+              </div>
+              <div style="font-size:11.5px; color:var(--muted); display:flex; gap:10px; flex-wrap:wrap;">
+                <span><span style="color:#3b82f6;">---</span> Avg Buy</span>
+                <span><span style="color:#f59e0b;">---</span> Breakeven (incl. fees)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="witty-badge" id="gNarrator" style="display:block; margin-bottom:0;">👋 Pick a stock above, click <strong>Buy</strong>, then hit <strong>▶ Live Play</strong> to watch candles &amp; fees battle in real time!</div>
+        </div>
+
+        <!-- Order Terminal + Scorecard + Chai-Pani QR -->
+        <aside class="card">
+          <div class="step-head">
+            <span class="step-title">Order Terminal</span>
+            <span class="step-hint" id="gRankBadge">Rookie</span>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:8px;">
             <div class="field">
-              <label for="gBrokerSel">Trading App</label>
-              <select id="gBrokerSel">
+              <label for="gBrokerSel">Broker</label>
+              <select id="gBrokerSel" onchange="updateGameScreen()">
                 <option value="INDMONEY">INDmoney</option>
                 <option value="ZERODHA">Zerodha</option>
                 <option value="GROWW">Groww</option>
@@ -795,57 +823,42 @@
             </div>
             <div class="field">
               <label for="gSegSel">Segment</label>
-              <select id="gSegSel">
+              <select id="gSegSel" onchange="updateGameScreen()">
                 <option value="INTRADAY">Intraday</option>
                 <option value="DELIVERY">Delivery</option>
               </select>
             </div>
-            <div class="field">
-              <label for="gQtySel">Order Qty</label>
-              <select id="gQtySel">
-                <option value="10">10 qty</option>
-                <option value="25">25 qty</option>
-                <option value="50" selected>50 qty</option>
-                <option value="100">100 qty</option>
-                <option value="250">250 qty</option>
-              </select>
+          </div>
+
+          <div class="field" style="margin-bottom:8px;">
+            <label for="gQtyIn">Quantity</label>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <input id="gQtyIn" type="number" min="1" step="1" value="5" style="width:76px; background:var(--panel); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:6px 8px; font-weight:700;" />
+              <button type="button" class="mini-btn" onclick="setGameQty(1)">1</button>
+              <button type="button" class="mini-btn" onclick="setGameQty(10)">10</button>
+              <button type="button" class="mini-btn" onclick="setGameQty(25)">25</button>
+              <button type="button" class="mini-btn" onclick="setGameQty('MAX')">Max</button>
             </div>
           </div>
 
-          <div class="live-box" style="margin-bottom:10px;">
-            <div class="live-top">
-              <div class="live-meta"><strong id="gSymTitle">NIFTY 50</strong> · Price: <strong id="gLivePrice" style="font-size:16px;">—</strong> <span id="gMtmText" style="font-weight:700;"></span></div>
-              <div class="live-meta" id="gPosText">Holding: 0 qty · Fees: ₹0</div>
-            </div>
-            <canvas id="gChartCanvas" style="width:100%; height:190px; display:block; border-radius:10px; background:var(--card); border:1px solid var(--border);"></canvas>
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:10px;">
-              <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button type="button" class="excel-btn" style="background:var(--green); color:#06110e; padding:8px 14px;" onclick="gameBuy()">Buy</button>
-                <button type="button" class="excel-btn" style="background:var(--red); color:#fff; padding:8px 14px;" onclick="gameSell()">Sell All</button>
-                <button type="button" class="mini-btn" onclick="gameNextCandle()">Next Candle ⏭</button>
-                <button type="button" class="mini-btn" id="gAutoBtn" onclick="toggleGameAuto()">▶ Auto-Play</button>
-              </div>
-              <span class="muted-note" id="gCandleProg">Candle 0 / 0</span>
-            </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;">
+            <button type="button" class="excel-btn" style="background:var(--green); color:#04120d; padding:10px; font-weight:900; justify-content:center;" onclick="gameBuy()">▲ BUY</button>
+            <button type="button" class="excel-btn" style="background:var(--red); color:#fff; padding:10px; font-weight:900; justify-content:center;" onclick="gameSell()">▼ SELL ALL</button>
           </div>
 
-          <div class="witty-badge" id="gNarrator" style="display:block; margin-bottom:0;">👋 Pick an Index or Stock above, tap Buy, and see if your pocket survives Indian taxes!</div>
-        </div>
-
-        <!-- Game Scorecard + Branded Chai-Pani QR Card -->
-        <aside class="card">
-          <div class="step-head">
-            <span class="step-title">Session Scorecard</span>
-            <span class="step-hint" id="gRankBadge">Rookie</span>
+          <div style="background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:12px;">
+            <div class="fee-row"><span>Holding</span><strong id="gPosText">0 qty</strong></div>
+            <div class="fee-row"><span>Open Gross MTM</span><strong id="gMtmText">₹0.00</strong></div>
+            <div class="fee-row"><span>Est. Exit Net</span><strong id="gEstNetText">₹0.00</strong></div>
+            <div class="fee-row" style="border-top:1px dashed var(--border); padding-top:6px; margin-top:4px;"><span>Session Real Net</span><strong id="gRealNet">₹0.00</strong></div>
+            <div class="fee-row"><span>Total Fees Paid</span><span class="neg" id="gTotalFees">₹0.00</span></div>
+            <div class="fee-row"><span>Trades Closed</span><span id="gTradesCount">0 (0W / 0L)</span></div>
           </div>
-          <div class="fee-row"><span>Realized Net P&amp;L</span><span id="gRealNet">₹0.00</span></div>
-          <div class="fee-row"><span>Total Fees Paid</span><span id="gTotalFees">₹0.00</span></div>
-          <div class="fee-row"><span>Trades Closed</span><span id="gTradesCount">0 (0W / 0L)</span></div>
 
-          <div style="margin-top:14px; padding-top:14px; border-top:1px dashed var(--border); text-align:center;">
+          <div style="padding-top:12px; border-top:1px dashed var(--border); text-align:center;">
             <div style="font-size:13px; font-weight:800; margin-bottom:4px;">Lost virtual ₹ instead of real ₹? ☕</div>
-            <p class="muted-note" style="margin:0 0 10px;">Buy Suvra a Cutting Chai — way cheaper than one real DP charge.</p>
-            <img src="assets/jebmekitna-upi-qr.png" alt="JebMeKitna Chai-Pani UPI QR — Suvra Sandeep Dwibedy" style="width:100%; max-width:240px; border-radius:14px; border:1px solid var(--border); display:block; margin:0 auto;" />
+            <p class="muted-note" style="margin:0 0 8px;">Buy Suvra a Cutting Chai — cheaper than one real DP charge.</p>
+            <img src="assets/jebmekitna-upi-qr.png" alt="JebMeKitna Chai-Pani UPI QR — Suvra Sandeep Dwibedy" style="width:100%; max-width:210px; border-radius:14px; border:1px solid var(--border); display:block; margin:0 auto;" />
           </div>
         </aside>
       </div>
@@ -1107,13 +1120,13 @@
         <button class="mini-btn" onclick="closeAuthModal()">✕ Close</button>
       </div>
       <div id="authLoggedOutView">
-        <p class="muted-note" style="margin:0 0 12px;">JebMeKitna works 100% as a guest. Sign in only if you want your trades synced across phone &amp; laptop.</p>
+        <p class="muted-note" style="margin:0 0 12px;">JebMeKitna works 100% as a guest. Sign in with your email to sync trades across phone &amp; laptop.</p>
         <div style="display:flex; flex-direction:column; gap:8px;">
-          <button class="excel-btn" onclick="signInWithGoogle()">Continue with Google</button>
           <div style="display:flex; gap:6px;">
-            <input id="authEmailIn" type="email" placeholder="Or enter email for Magic Link..." style="flex:1;background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px 10px;font-size:13px;" />
-            <button class="mini-btn" onclick="sendAuthMagicLink()">Send Link</button>
+            <input id="authEmailIn" type="email" placeholder="Enter your email for instant Magic Link..." style="flex:1;background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px 10px;font-size:13px;" onkeydown="if(event.key==='Enter')sendAuthMagicLink()" />
+            <button class="excel-btn" onclick="sendAuthMagicLink()">Send Link</button>
           </div>
+          <button class="mini-btn" onclick="signInWithGoogle()" title="Requires Google provider enabled in Supabase">Continue with Google</button>
         </div>
         <p class="muted-note" id="authMsg" style="margin:10px 0 0;"></p>
       </div>
@@ -1122,7 +1135,8 @@
         <p class="muted-note" id="cloudSyncLbl" style="margin:0 0 12px;">Cloud sync active.</p>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="excel-btn" onclick="syncWithCloud(true)">↻ Sync Now</button>
-          <button class="mini-btn" onclick="signOutCloud()">Sign Out</button>
+          <button class="mini-btn" onclick="switchCloudAccount()">Switch ID</button>
+          <button class="mini-btn" onclick="signOutCloud()">Log Out</button>
           <button class="del-btn" onclick="deleteMyCloudData()">Delete Cloud Copy</button>
         </div>
       </div>
@@ -2755,7 +2769,7 @@ ${body}
     }
 
     let gInited = false, gTicker = '^NSEI', gTitle = 'NIFTY 50', gAllCandles = [], gVisCount = 0;
-    let gCash = 100000, gQty = 0, gAvg = 0, gFeesPaid = 0, gRealNet = 0, gWins = 0, gLosses = 0, gAuto = null, gEntryDate = '';
+    let gCash = 1000000, gQty = 0, gAvg = 0, gFeesPaid = 0, gRealNet = 0, gWins = 0, gLosses = 0, gAuto = null, gEntryDate = '', gMarkers = [];
 
     function synthCandles(base = 24000) {
       const arr = []; let p = base;
@@ -2771,9 +2785,26 @@ ${body}
     function initGameTab() {
       if (!gInited) {
         gInited = true;
-        loadGameChartData($('gInstSel').value, $('gInstSel').options[$('gInstSel').selectedIndex].text);
+        loadGameChartData('^NSEI', 'NIFTY 50');
         window.addEventListener('resize', () => { if ($('paneGame').classList.contains('active')) drawGameCandles(); });
       } else drawGameCandles();
+    }
+
+    function pickGameQuick(ticker, label, btn) {
+      document.querySelectorAll('#gQuickPills .app-pill').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      loadGameChartData(ticker, label);
+    }
+
+    function setGameQty(val) {
+      if (!gAllCandles.length) return;
+      const p = gAllCandles[gVisCount - 1].c;
+      if (val === 'MAX') {
+        const maxQ = Math.max(1, Math.floor((gCash * 0.98) / Math.max(1, p)));
+        $('gQtyIn').value = maxQ;
+      } else {
+        $('gQtyIn').value = val;
+      }
     }
 
     async function searchGameStock() {
@@ -2807,12 +2838,13 @@ ${body}
     }
     function pickGameSearch(ticker, label) {
       $('gSearchDrop').classList.remove('open');
+      document.querySelectorAll('#gQuickPills .app-pill').forEach(b => b.classList.remove('active'));
       loadGameChartData(ticker, label);
     }
 
     async function loadGameChartData(ticker, label) {
       if (gAuto) toggleGameAuto();
-      gTicker = ticker; gTitle = label || ticker; gQty = 0; gAvg = 0;
+      gTicker = ticker; gTitle = label || ticker; gQty = 0; gAvg = 0; gMarkers = [];
       set('gSymTitle', gTitle);
       set('gSourceBadge', liveMode ? 'Fetching real candles…' : 'Offline Sim');
       let loaded = [];
@@ -2832,44 +2864,98 @@ ${body}
       }
       if (loaded.length >= 25) {
         gAllCandles = loaded.slice(-120);
-        set('gSourceBadge', 'Live 5m Replay');
+        set('gSourceBadge', '● Live 5m Candles');
       } else {
         const base = ticker === '^NSEI' ? 24180 : ticker === '^NSEBANK' ? 52140 : ticker === '^BSESN' ? 79850 : 1250;
         gAllCandles = synthCandles(base);
         set('gSourceBadge', 'Offline Sim');
       }
-      gVisCount = Math.min(28, gAllCandles.length);
-      updateGameScreen(`Loaded ${gTitle}. Place your trade or step forward!`);
+      gVisCount = Math.min(30, gAllCandles.length);
+      const p = gAllCandles[gVisCount - 1].c;
+      $('gQtyIn').value = p > 15000 ? 2 : p > 2000 ? 10 : 25;
+      updateGameScreen(`Loaded ${gTitle}. Click ▲ BUY to enter a position!`);
+    }
+
+    function gameBreakevenPrice() {
+      if (gQty <= 0) return 0;
+      const seg = $('gSegSel').value, R = gameBrokerRates(), dt = gEntryDate || localDate();
+      const sellDate = seg === 'DELIVERY' ? '2099-01-01' : dt;
+      const buyLeg = [{ qty: gQty, price: gAvg, exch: 'NSE', date: dt }];
+      let lo = gAvg, hi = gAvg * 1.15;
+      for (let i = 0; i < 16; i++) {
+        const mid = (lo + hi) / 2;
+        const fees = computeFees(buyLeg, [{ qty: gQty, price: mid, exch: 'NSE', date: sellDate }], seg, R).total;
+        if ((mid - gAvg) * gQty >= fees) hi = mid; else lo = mid;
+      }
+      return hi;
     }
 
     function drawGameCandles() {
       const cvs = $('gChartCanvas'); if (!cvs || !gAllCandles.length) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const rect = cvs.getBoundingClientRect();
-      const w = Math.max(280, Math.round(rect.width || 520)), h = 190;
+      const w = Math.max(280, Math.round(rect.width || 560)), h = 270;
       if (cvs.width !== w * dpr || cvs.height !== h * dpr) { cvs.width = w * dpr; cvs.height = h * dpr; }
       const ctx = cvs.getContext('2d');
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
 
-      const slice = gAllCandles.slice(Math.max(0, gVisCount - 32), gVisCount);
-      const min = Math.min(...slice.map(x => x.l)), max = Math.max(...slice.map(x => x.h)), span = (max - min) || 1;
-      const yOf = v => h - 14 - ((v - min) / span) * (h - 28);
-      const stepX = (w - 24) / slice.length, bw = Math.max(3, Math.min(10, stepX * 0.6));
+      const startIdx = Math.max(0, gVisCount - 38);
+      const slice = gAllCandles.slice(startIdx, gVisCount);
+      const padR = 68, padL = 10, padT = 16, padB = 18;
+      const plotW = w - padL - padR, plotH = h - padT - padB;
+      let min = Math.min(...slice.map(x => x.l)), max = Math.max(...slice.map(x => x.h));
+      if (gQty > 0) {
+        const be = gameBreakevenPrice();
+        min = Math.min(min, gAvg, be); max = Math.max(max, gAvg, be);
+      }
+      const padSpan = (max - min) * 0.08 || 1;
+      min -= padSpan; max += padSpan;
+      const span = max - min;
+      const yOf = v => padT + ((max - v) / span) * plotH;
 
+      // Subtle horizontal grid + right price axis
+      ctx.strokeStyle = 'rgba(148,163,184,0.14)'; ctx.lineWidth = 1;
+      ctx.fillStyle = '#94a3b8'; ctx.font = '11px system-ui'; ctx.textAlign = 'left';
+      for (let g = 0; g <= 4; g++) {
+        const val = min + (span * g) / 4;
+        const y = yOf(val);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+        ctx.fillText(val >= 1000 ? Math.round(val).toLocaleString('en-IN') : val.toFixed(1), w - padR + 6, y + 4);
+      }
+
+      const stepX = plotW / slice.length, bw = Math.max(4, Math.min(11, stepX * 0.62));
       slice.forEach((k, i) => {
-        const x = 12 + i * stepX + stepX / 2, up = k.c >= k.o;
-        ctx.strokeStyle = up ? '#10b981' : '#ef4444';
-        ctx.fillStyle = up ? '#10b981' : '#ef4444';
-        ctx.lineWidth = 1.4;
+        const x = padL + i * stepX + stepX / 2, up = k.c >= k.o;
+        const col = up ? '#10b981' : '#ef4444';
+        ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.moveTo(x, yOf(k.h)); ctx.lineTo(x, yOf(k.l)); ctx.stroke();
         const top = Math.min(yOf(k.o), yOf(k.c)), bh = Math.max(2.5, Math.abs(yOf(k.o) - yOf(k.c)));
         ctx.fillRect(x - bw / 2, top, bw, bh);
+
+        const globalIdx = startIdx + i;
+        gMarkers.filter(m => m.idx === globalIdx).forEach(m => {
+          ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'center';
+          ctx.fillStyle = m.side === 'B' ? '#3b82f6' : '#f59e0b';
+          ctx.fillText(m.side === 'B' ? '▲B' : '▼S', x, m.side === 'B' ? yOf(k.l) + 12 : yOf(k.h) - 5);
+        });
       });
+
+      // Live LTP horizontal guide + pill
+      const ltp = slice[slice.length - 1].c, ly = yOf(ltp);
+      ctx.save(); ctx.setLineDash([2, 3]); ctx.strokeStyle = 'rgba(241,245,249,0.35)';
+      ctx.beginPath(); ctx.moveTo(padL, ly); ctx.lineTo(w - padR, ly); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = '#3b82f6';
+      ctx.beginPath(); ctx.roundRect(w - padR + 2, ly - 9, padR - 4, 18, 4); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 10.5px system-ui'; ctx.textAlign = 'center';
+      ctx.fillText(ltp >= 1000 ? Math.round(ltp).toLocaleString('en-IN') : ltp.toFixed(1), w - padR / 2, ly + 3.5);
+
+      // Avg Buy & Breakeven lines
       if (gQty > 0) {
-        const ay = yOf(gAvg);
-        ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.moveTo(8, ay); ctx.lineTo(w - 8, ay); ctx.stroke();
+        const ay = yOf(gAvg), by = yOf(gameBreakevenPrice());
+        ctx.save(); ctx.setLineDash([5, 4]); ctx.lineWidth = 1.6;
+        ctx.strokeStyle = '#3b82f6'; ctx.beginPath(); ctx.moveTo(padL, ay); ctx.lineTo(w - padR, ay); ctx.stroke();
+        ctx.strokeStyle = '#f59e0b'; ctx.beginPath(); ctx.moveTo(padL, by); ctx.lineTo(w - padR, by); ctx.stroke();
         ctx.restore();
       }
     }
@@ -2882,18 +2968,37 @@ ${body}
     function updateGameScreen(msg) {
       if (!gAllCandles.length) return;
       const p = gAllCandles[gVisCount - 1].c;
+      const openBase = gAllCandles[0].o;
+      const pct = openBase ? ((p - openBase) / openBase) * 100 : 0;
       set('gLivePrice', money(p));
+      const chgEl = $('gChgBadge');
+      chgEl.textContent = `${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%`;
+      chgEl.className = pct >= 0 ? 'pos' : 'neg';
+
+      const seg = $('gSegSel').value, R = gameBrokerRates();
       const mtm = gQty > 0 ? (p - gAvg) * gQty : 0;
-      const mtmEl = $('gMtmText');
-      mtmEl.textContent = gQty > 0 ? `(MTM ${sgn(mtm)})` : '';
-      mtmEl.className = gQty > 0 ? cls(mtm) : '';
-      set('gPosText', `Holding: ${qtyFmt(gQty)} qty${gQty ? ` @ ${money(gAvg)}` : ''} · Fees: ${money(gFeesPaid)}`);
-      set('gWalletBadge', `Pocket: ${money(gCash, 0)}`);
-      set('gCandleProg', `Candle ${gVisCount} / ${gAllCandles.length}`);
+      let estNet = 0;
+      if (gQty > 0) {
+        const dt = gEntryDate || localDate();
+        const sellDt = seg === 'DELIVERY' ? '2099-01-01' : dt;
+        const bLeg = [{ qty: gQty, price: gAvg, exch: 'NSE', date: dt }];
+        const sLeg = [{ qty: gQty, price: p, exch: 'NSE', date: sellDt }];
+        const totalRoundFees = computeFees(bLeg, sLeg, seg, R).total;
+        estNet = mtm - totalRoundFees;
+      }
+
+      $('gMtmText').textContent = gQty > 0 ? sgn(mtm) : '₹0.00';
+      $('gMtmText').className = gQty > 0 ? cls(mtm) : '';
+      $('gEstNetText').textContent = gQty > 0 ? sgn(estNet) : '₹0.00';
+      $('gEstNetText').className = gQty > 0 ? cls(estNet) : '';
+
+      set('gPosText', gQty > 0 ? `${qtyFmt(gQty)} @ ${money(gAvg)}` : '0 qty');
+      set('gWalletBadge', `Cash: ${money(gCash, 0)}`);
+      set('gCandleProg', `Candle ${gVisCount} / ${gAllCandles.length} · 5m`);
       set('gRealNet', sgn(gRealNet)); $('gRealNet').className = cls(gRealNet);
       set('gTotalFees', '−' + money(gFeesPaid));
       set('gTradesCount', `${gWins + gLosses} (${gWins}W / ${gLosses}L)`);
-      const rank = gRealNet >= 2000 ? 'Dalal Street Shark' : gRealNet > 0 ? 'Smart Scalper' : gLosses > gWins ? 'Broker’s Favorite' : 'Rookie';
+      const rank = gRealNet >= 5000 ? 'Dalal Street Shark' : gRealNet > 0 ? 'Smart Scalper' : gLosses > gWins ? 'Broker’s Favorite' : 'Rookie';
       set('gRankBadge', rank);
       if (msg) {
         const nar = $('gNarrator');
@@ -2913,22 +3018,23 @@ ${body}
       }
     }
     function toggleGameAuto() {
-      if (gAuto) { clearInterval(gAuto); gAuto = null; set('gAutoBtn', '▶ Auto-Play'); return; }
+      if (gAuto) { clearInterval(gAuto); gAuto = null; set('gAutoBtn', '▶ Live Play (1s)'); return; }
       set('gAutoBtn', '⏸ Pause');
-      gAuto = setInterval(gameNextCandle, 1100);
+      gAuto = setInterval(gameNextCandle, 1000);
     }
     function gameBuy() {
-      const p = gAllCandles[gVisCount - 1].c, qty = Number($('gQtySel').value) || 50;
+      const p = gAllCandles[gVisCount - 1].c, qty = Math.max(1, Math.floor(Number($('gQtyIn').value) || 1));
       const seg = $('gSegSel').value, R = gameBrokerRates(), dt = localDate();
       const buyLeg = [{ qty, price: p, exch: 'NSE', date: dt }];
       const fee = computeFees(buyLeg, [], seg, R).total;
-      if (gCash < qty * p + fee) { toast('Not enough virtual cash in pocket!'); return; }
+      if (gCash < qty * p + fee) { toast(`Need ${money(qty * p + fee, 0)} — tap a smaller Qty or Reset ₹10L!`); return; }
       gAvg = (gAvg * gQty + qty * p) / (gQty + qty);
       gQty += qty; gCash -= (qty * p + fee); gFeesPaid += fee; gEntryDate = dt;
+      gMarkers.push({ idx: gVisCount - 1, side: 'B' });
       updateGameScreen(nextGameComment('hold', `Bought ${qty} @ ${money(p)} (entry fee ${money(fee)})`));
     }
     function gameSell() {
-      if (gQty <= 0) { toast('You have 0 shares to sell — tap Buy first!'); return; }
+      if (gQty <= 0) { toast('You have 0 shares to sell — tap ▲ BUY first!'); return; }
       const p = gAllCandles[gVisCount - 1].c, seg = $('gSegSel').value, R = gameBrokerRates();
       const sellDate = seg === 'DELIVERY' ? '2099-01-01' : (gEntryDate || localDate());
       const buyLeg = [{ qty: gQty, price: gAvg, exch: 'NSE', date: gEntryDate || localDate() }];
@@ -2938,15 +3044,16 @@ ${body}
       const roundNet = (p - gAvg) * gQty - exitFee - entryFeeApprox;
       gCash += gQty * p - exitFee; gFeesPaid += exitFee; gRealNet += roundNet;
       if (roundNet >= 0) gWins++; else gLosses++;
+      gMarkers.push({ idx: gVisCount - 1, side: 'S' });
       const msg = nextGameComment(roundNet >= 0 ? 'win' : 'loss', `Sold ${gQty} @ ${money(p)} · Net ${sgn(roundNet)}`);
       gQty = 0; gAvg = 0;
       updateGameScreen(msg);
     }
     function resetGameSession() {
       if (gAuto) toggleGameAuto();
-      gCash = 100000; gQty = 0; gAvg = 0; gFeesPaid = 0; gRealNet = 0; gWins = 0; gLosses = 0;
-      gVisCount = Math.min(28, gAllCandles.length);
-      updateGameScreen('🔄 Fresh ₹1,00,000 pocket! Let’s see how you trade this time.');
+      gCash = 1000000; gQty = 0; gAvg = 0; gFeesPaid = 0; gRealNet = 0; gWins = 0; gLosses = 0; gMarkers = [];
+      gVisCount = Math.min(30, gAllCandles.length);
+      updateGameScreen('🔄 Fresh ₹10,00,000 pocket! Let’s see how you trade this time.');
     }
     document.addEventListener('click', e => { if (!e.target.closest('#paneGame .stock-wrap')) $('gSearchDrop').classList.remove('open'); });
 
@@ -3359,6 +3466,12 @@ ${body}
       renderAuthModalState();
       closeAuthModal();
       toast('Signed out. Local guest trades remain safe on this device.');
+    }
+    function switchCloudAccount() {
+      localStorage.removeItem(SB_SESSION_KEY);
+      sbSession = null; sbUser = null;
+      renderAuthModalState();
+      $('authMsg').textContent = 'Enter another email or sign in with a different account.';
     }
     async function deleteMyCloudData() {
       if (!sbSession || !sbUser) return;
