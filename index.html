@@ -505,7 +505,6 @@
                   <option value="NSE">NSE</option>
                   <option value="BSE">BSE</option>
                 </select>
-                <button class="mini-btn expert-only" id="liveAutoBtn" type="button" onclick="toggleAutoRefresh()" aria-pressed="false">Auto 30s</button>
                 <button class="mini-btn" id="liveRefreshBtn" type="button" onclick="fetchCurrentQuote(true)">↻ Fetch</button>
               </div>
             </div>
@@ -2655,7 +2654,7 @@ ${body}
 
     /* ================= Live NSE/BSE Quotes & Search ================= */
     const quoteCache = {};
-    let searchTimer = null, searchSeq = 0, autoTimer = null, autoRefresh = false;
+    let searchTimer = null, searchSeq = 0;
 
     function setCustomProxy(val) { customProxy = String(val || '').trim(); save(); }
     function buildProxyUrl(base, targetUrl) {
@@ -2698,7 +2697,7 @@ ${body}
     }
     function toggleLiveMode() {
       liveMode = !liveMode;
-      if (!liveMode) { closeSearchDrop(); if (autoRefresh) toggleAutoRefresh(); }
+      if (!liveMode) closeSearchDrop();
       save(); applyLiveModeUI(); if (liveMode) syncBrokersJson();
       renderLiveQuoteBox();
       toast(liveMode ? 'Live NSE/BSE mode enabled' : 'Offline mode — manual prices');
@@ -2809,17 +2808,6 @@ ${body}
         }
         toast(`Sell price set to ₹${p.toFixed(2)}`);
       }
-    }
-    function toggleAutoRefresh() {
-      autoRefresh = !autoRefresh; clearInterval(autoTimer);
-      if (autoRefresh && liveMode) {
-        fetchCurrentQuote(true);
-        autoTimer = setInterval(() => { if (!document.hidden && liveMode && cur()?.symbol) fetchCurrentQuote(true); }, 30000);
-      }
-      const btn = $('liveAutoBtn');
-      btn.setAttribute('aria-pressed', String(autoRefresh));
-      btn.style.borderColor = autoRefresh ? 'var(--accent)' : '';
-      btn.style.color = autoRefresh ? 'var(--accent)' : '';
     }
     function renderLiveQuoteBox() {
       if (!liveMode) return;
