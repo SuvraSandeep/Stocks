@@ -1,5 +1,5 @@
-const CACHE = 'jebmekitna-v1';
-const ASSETS = ['./', './index.html', './brokers.json', './manifest.webmanifest', './assets/jebmekitna-logo.jpg'];
+const CACHE = 'jebmekitna-v2';
+const ASSETS = ['./', './index.html', './brokers.json', './manifest.webmanifest', './favicon.ico', './assets/favicon-64.png', './assets/jebmekitna-logo.jpg'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).catch(() => {}));
