@@ -60,12 +60,12 @@
   <link rel="apple-touch-icon" href="assets/jebmekitna-logo.jpg" />
   <style>
     :root, [data-theme="dark"] {
-      --bg: #000000;
-      --card: #0c0e12;
-      --panel: #13161c;
-      --border: #222631;
-      --text: #f4f4f6;
-      --muted: #8e96a6;
+      --bg: #07090d;
+      --card: #0f131a;
+      --panel: #161b24;
+      --border: #232a36;
+      --text: #f3f5f8;
+      --muted: #8b95a7;
       --accent: #3b82f6;
       --accent-soft: rgba(59, 130, 246, 0.14);
       --green: #10b981;
@@ -75,15 +75,15 @@
       --gold: #f59e0b;
       --gold-soft: rgba(245, 158, 11, 0.13);
       --on-accent: #ffffff;
-      --shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
     }
     [data-theme="light"] {
-      --bg: #f8fafc;
+      --bg: #f4f6fa;
       --card: #ffffff;
-      --panel: #f1f5f9;
-      --border: #cbd5e1;
+      --panel: #eef2f7;
+      --border: #d8e0eb;
       --text: #0f172a;
-      --muted: #475569;
+      --muted: #526075;
       --accent: #2563eb;
       --accent-soft: rgba(37, 99, 235, 0.10);
       --green: #059669;
@@ -93,13 +93,13 @@
       --gold: #b45309;
       --gold-soft: rgba(180, 83, 9, 0.10);
       --on-accent: #ffffff;
-      --shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
     }
 
     * { box-sizing: border-box; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     html { scroll-behavior: smooth; }
-    body { margin: 0; padding-bottom: 88px; background: var(--bg); color: var(--text); line-height: 1.5; }
-    @media (min-width: 900px) { body { padding-bottom: 32px; } }
+    body { margin: 0; padding-bottom: 130px; background: var(--bg); color: var(--text); line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    @media (min-width: 900px) { body { padding-bottom: 36px; } }
     a { color: var(--accent); text-decoration: none; }
     button { cursor: pointer; font: inherit; }
     :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -123,7 +123,24 @@
       backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
     }
-    @media (max-width: 640px) { .nav-wrap { position: static; } }
+    @media (max-width: 768px) {
+      .nav { padding: 8px 12px; flex-wrap: nowrap; }
+      .brand-logo { width: 32px; height: 32px; border-radius: 8px; }
+      .brand-title { font-size: 15px; }
+      .brand-sub { display: none; }
+      .nav-tabs { display: none; }
+      .hdr-actions { gap: 5px; flex-wrap: nowrap; }
+      .skill-btn { padding: 4px 8px; font-size: 11px; }
+      .net-pill { padding: 4px 8px; font-size: 11px; }
+      .page { padding: 12px 12px 24px; }
+      .card { padding: 14px; border-radius: 16px; }
+      .portfolio-bar { padding: 11px 12px; margin-bottom: 12px; }
+      .sum-val { font-size: 20px; }
+      .broker-grid { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 6px; padding-bottom: 2px; }
+      .broker-grid::-webkit-scrollbar { display: none; }
+      .broker-pill { flex: 0 0 auto; padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
+      .broker-pill small { display: none; }
+    }
     .nav {
       max-width: 1140px; margin: 0 auto; padding: 10px 16px;
       display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
@@ -342,8 +359,27 @@
     .footer-links button { background: none; border: none; color: var(--muted); padding: 0; font-size: 12px; font-weight: 600; }
     .footer-links button:hover { color: var(--text); }
 
-    /* Mobile Sticky Footer */
-    .sticky-footer { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border); padding: 9px 14px; display: flex; justify-content: center; z-index: 110; box-shadow: 0 -6px 20px rgba(0,0,0,0.45); }
+    /* Mobile Sticky Footer & Bottom Nav */
+    .mob-nav { display: none; }
+    .sticky-footer { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border); padding: 8px 14px; display: flex; justify-content: center; z-index: 115; box-shadow: 0 -6px 20px rgba(0,0,0,0.35); }
+    @media (max-width: 768px) {
+      .mob-nav {
+        display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; bottom: 0; left: 0; right: 0; z-index: 170;
+        background: rgba(15, 19, 26, 0.96); backdrop-filter: blur(14px);
+        border-top: 1px solid var(--border); padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+      }
+      [data-theme="light"] .mob-nav { background: rgba(255, 255, 255, 0.96); }
+      .mob-nav-btn {
+        background: none; border: none; color: var(--muted); display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 2px; padding: 6px 2px; font-size: 10.5px; font-weight: 700;
+        border-radius: 8px; min-height: 46px;
+      }
+      .mob-nav-btn .ico { font-size: 16px; line-height: 1; }
+      .mob-nav-btn.active { color: var(--accent); background: var(--accent-soft); }
+      .sticky-footer { bottom: calc(56px + env(safe-area-inset-bottom)); }
+      .g-mobile-dock { bottom: calc(56px + env(safe-area-inset-bottom)) !important; }
+      #paneGame.active { padding-bottom: 184px; }
+    }
     @media (min-width: 900px) { .sticky-footer { display: none; } }
     body.non-calc .sticky-footer { display: none; }
     .sticky-inner { width: 100%; max-width: 600px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
@@ -354,6 +390,7 @@
     .pos { color: var(--green); }
     .neg { color: var(--red); }
     .toast { position: fixed; left: 50%; bottom: 78px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 9px 14px; border-radius: 10px; font-size: 12.5px; font-weight: 600; display: none; align-items: center; gap: 12px; z-index: 200; max-width: 92vw; box-shadow: var(--shadow); }
+    @media (max-width: 768px) { .toast { bottom: 132px; } }
     .toast.show { display: flex; }
     .toast button { background: transparent; border: 1px solid currentColor; color: inherit; border-radius: 6px; padding: 3px 9px; font-weight: 800; font-size: 12px; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -434,10 +471,10 @@
 
       <div class="nav-tabs" role="tablist" aria-label="Website sections">
         <button class="nav-tab active" id="tabCalc" onclick="switchPane('calc')" role="tab" aria-selected="true">Calculator</button>
-        <button class="nav-tab" id="tabHistory" onclick="switchPane('history')" role="tab" aria-selected="false">History &amp; Graphs</button>
-        <button class="nav-tab" id="tabBrokers" onclick="switchPane('brokers')" role="tab" aria-selected="false">Brokers &amp; Taxes</button>
-        <button class="nav-tab" id="tabGuide" onclick="switchPane('guide')" role="tab" aria-selected="false">User Guide</button>
-        <button class="nav-tab" id="tabGame" onclick="switchPane('game')" role="tab" aria-selected="false">Trading Game</button>
+        <button class="nav-tab" id="tabHistory" onclick="switchPane('history')" role="tab" aria-selected="false">History</button>
+        <button class="nav-tab" id="tabBrokers" onclick="switchPane('brokers')" role="tab" aria-selected="false">Brokers</button>
+        <button class="nav-tab" id="tabGuide" onclick="switchPane('guide')" role="tab" aria-selected="false">Guide</button>
+        <button class="nav-tab" id="tabGame" onclick="switchPane('game')" role="tab" aria-selected="false">Game</button>
         <button class="nav-tab" id="tabAbout" onclick="switchPane('about')" role="tab" aria-selected="false">About</button>
       </div>
 
@@ -458,18 +495,6 @@
   <main class="page">
     <!-- ==================== PANE 1: CALCULATOR ==================== -->
     <section id="paneCalc" class="view-pane active">
-      <div class="hero">
-        <div>
-          <h1>Know what actually lands in your pocket.</h1>
-          <p>Your broker screen shows gross profit. JebMeKitna deducts Brokerage, STT, Stamp Duty, SEBI, DP &amp; 18% GST so your bank balance isn’t surprised.</p>
-        </div>
-        <div class="hero-badges">
-          <span class="h-badge">NSE &amp; BSE</span>
-          <span class="h-badge">6+ Brokers</span>
-          <span class="h-badge">100% Local &amp; Private</span>
-        </div>
-      </div>
-
       <!-- Portfolio Summary & Trade Chips -->
       <div class="portfolio-bar">
         <div class="summary-top">
@@ -666,7 +691,7 @@
         </section>
 
         <!-- Right: The Truth Receipt -->
-        <aside class="card receipt" aria-live="polite">
+        <aside class="card receipt" id="receiptCard" aria-live="polite">
           <div class="hero-pnl">
             <div class="witty-badge" id="wittyBadge">Enter a trade — let's see what actually hits your pocket.</div>
             <div style="font-size:11.5px; color:var(--muted); font-weight:700;" id="rcTitle">Result</div>
@@ -1261,9 +1286,18 @@
         <div class="sticky-pnl-val pos" id="stickyNet">▲ +₹0.00</div>
         <div class="sticky-be" id="stickyBe">Breakeven sell: ₹0.00</div>
       </div>
-      <button class="excel-btn" onclick="exportExcel()">Excel</button>
+      <button class="excel-btn" type="button" onclick="document.getElementById('receiptCard')?.scrollIntoView({behavior:'smooth',block:'start'})">Receipt ↓</button>
     </div>
   </div>
+
+  <!-- Mobile Bottom Navigation (<= 768px) -->
+  <nav class="mob-nav" id="mobNav" aria-label="Mobile navigation">
+    <button type="button" class="mob-nav-btn active" data-mob="calc" onclick="switchPane('calc')"><span class="ico">🧮</span><span>Calc</span></button>
+    <button type="button" class="mob-nav-btn" data-mob="history" onclick="switchPane('history')"><span class="ico">📊</span><span>History</span></button>
+    <button type="button" class="mob-nav-btn" data-mob="game" onclick="switchPane('game')"><span class="ico">🎮</span><span>Game</span></button>
+    <button type="button" class="mob-nav-btn" data-mob="brokers" onclick="switchPane('brokers')"><span class="ico">🏦</span><span>Brokers</span></button>
+    <button type="button" class="mob-nav-btn" data-mob="about" onclick="switchPane('about')"><span class="ico">💬</span><span>About</span></button>
+  </nav>
 
   <script>
     'use strict';
@@ -1347,6 +1381,7 @@
         $(tId).setAttribute('aria-selected', String(on));
       });
       document.body.classList.toggle('non-calc', name !== 'calc');
+      document.querySelectorAll('#mobNav .mob-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.mob === name));
       if (name === 'history') renderHistoryTab();
       if (name === 'brokers') renderBrokerTable();
       if (name === 'game') initGameTab();
