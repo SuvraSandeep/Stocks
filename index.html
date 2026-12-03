@@ -892,8 +892,13 @@
 
           <div style="padding-top:12px; border-top:1px dashed var(--border); text-align:center;">
             <div style="font-size:13px; font-weight:800; margin-bottom:4px;">Lost virtual ₹ instead of real ₹? ☕</div>
-            <p class="muted-note" style="margin:0 0 8px;">Buy Suvra a Cutting Chai — cheaper than one real DP charge.</p>
-            <img src="assets/jebmekitna-upi-qr.png" alt="JebMeKitna Chai-Pani UPI QR — Suvra Sandeep Dwibedy" style="width:100%; max-width:210px; border-radius:14px; border:1px solid var(--border); display:block; margin:0 auto;" />
+            <p class="muted-note" style="margin:0 0 8px;">Tip even ₹1 via UPI or send Feedback to unlock <strong>+₹1,000</strong> game cash (once every 5 hrs).</p>
+            <img src="assets/jebmekitna-upi-qr.png" alt="JebMeKitna Chai-Pani UPI QR — Suvra Sandeep Dwibedy" style="width:100%; max-width:210px; border-radius:14px; border:1px solid var(--border); display:block; margin:0 auto 10px;" />
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <button type="button" class="excel-btn" id="gBonusTipBtn" style="justify-content:center;" onclick="claimGameBonus('tip')">☕ Tipped ₹1+ — Claim +₹1,000</button>
+              <button type="button" class="mini-btn" onclick="switchPane('about');setTimeout(()=>$('fbMsg')?.focus(),200)">💬 Send Feedback for +₹1,000</button>
+              <span class="muted-note" id="gBonusStatus">Ready to claim!</span>
+            </div>
           </div>
         </aside>
       </div>
@@ -2820,7 +2825,58 @@ ${body}
     let gCash = 1000000, gQty = 0, gAvg = 0, gFeesPaid = 0, gRealNet = 0, gWins = 0, gLosses = 0, gAuto = null, gAutoMs = 0, gEntryDate = '', gMarkers = [];
     let gChartView = 'CANDLE', gSubTab = 'CHART', gPrevClose = 0, gRegime = 'Bullish Drift', gRegimeLeft = 14, gNewsFeed = [];
     let gBullDeck = [], gBearDeck = [];
-    let gAnimMin = null, gAnimMax = null, gRafId = null, gHoverIdx = -1, gHoverY = -1, gSubTick = 0, gLastTickP = 0;
+    let gAnimMin = null, gAnimMax = null, gRafId = null, gHoverIdx = -1, gHoverY = -1, gSubTick = 0, gLastTickP = 0, gLastBonusAt = 0;
+    const GAME_SAVE_KEY = 'jmk_game_v1', BONUS_COOLDOWN_MS = 5 * 3600 * 1000;
+
+    function loadGameSave() {
+      try {
+        const d = JSON.parse(localStorage.getItem(GAME_SAVE_KEY) || 'null');
+        if (d && typeof d === 'object') {
+          if (Number.isFinite(d.cash)) gCash = d.cash;
+          if (Number.isFinite(d.realNet)) gRealNet = d.realNet;
+          if (Number.isFinite(d.feesPaid)) gFeesPaid = d.feesPaid;
+          if (Number.isFinite(d.wins)) gWins = d.wins;
+          if (Number.isFinite(d.losses)) gLosses = d.losses;
+          if (Number.isFinite(d.lastBonusAt)) gLastBonusAt = d.lastBonusAt;
+        }
+      } catch (e) {}
+    }
+    function saveGameProgress() {
+      try {
+        localStorage.setItem(GAME_SAVE_KEY, JSON.stringify({
+          cash: gCash, realNet: gRealNet, feesPaid: gFeesPaid,
+          wins: gWins, losses: gLosses, lastBonusAt: gLastBonusAt
+        }));
+      } catch (e) {}
+    }
+    function refreshBonusUI() {
+      const btn = $('gBonusTipBtn'), st = $('gBonusStatus');
+      if (!btn || !st) return;
+      const rem = BONUS_COOLDOWN_MS - (Date.now() - gLastBonusAt);
+      if (rem > 0) {
+        const hrs = Math.floor(rem / 3600000), mins = Math.ceil((rem % 3600000) / 60000);
+        btn.disabled = true;
+        st.textContent = `Next +₹1,000 boost in ${hrs}h ${mins}m`;
+      } else {
+        btn.disabled = false;
+        st.textContent = 'Ready to claim! (1x per 5 hours)';
+      }
+    }
+    function claimGameBonus(source = 'tip') {
+      const rem = BONUS_COOLDOWN_MS - (Date.now() - gLastBonusAt);
+      if (rem > 0) {
+        const hrs = Math.floor(rem / 3600000), mins = Math.ceil((rem % 3600000) / 60000);
+        if (source === 'tip') toast(`Cooldown active — next +₹1,000 boost in ${hrs}h ${mins}m.`);
+        return false;
+      }
+      gCash += 1000;
+      gLastBonusAt = Date.now();
+      saveGameProgress();
+      refreshBonusUI();
+      if (gAllCandles.length) updateGameScreen(`🎉 +₹1,000 added to your pocket for ${source === 'feedback' ? 'sending feedback' : 'your chai tip'}! Thank you!`);
+      toast('🎉 +₹1,000 virtual cash added to your Trading Game pocket!');
+      return true;
+    }
 
     const SIM_STOCKS = {
       'NIFTY-SIM': { name: 'Nifty 50 Sim Index', base: 24250, vol: 0.0024, bull: [
@@ -3007,7 +3063,9 @@ ${body}
     function initGameTab() {
       if (!gInited) {
         gInited = true;
+        loadGameSave();
         pickSimStock('NIFTY-SIM');
+        refreshBonusUI();
         window.addEventListener('resize', () => { if ($('paneGame').classList.contains('active')) drawGameCandles(); });
         const cvs = $('gChartCanvas');
         if (cvs) {
@@ -3385,6 +3443,7 @@ ${body}
       gAvg = (gAvg * gQty + qty * p) / (gQty + qty);
       gQty += qty; gCash -= (qty * p + fee); gFeesPaid += fee; gEntryDate = dt;
       gMarkers.push({ idx: gVisCount - 1, side: 'B' });
+      saveGameProgress();
       updateGameScreen(nextGameComment('hold', `Bought ${qty} @ ${money(p)} (entry fee ${money(fee)})`));
     }
     function gameSell() {
@@ -3401,11 +3460,13 @@ ${body}
       gMarkers.push({ idx: gVisCount - 1, side: 'S' });
       const msg = nextGameComment(roundNet >= 0 ? 'win' : 'loss', `Sold ${gQty} @ ${money(p)} · Net ${sgn(roundNet)}`);
       gQty = 0; gAvg = 0;
+      saveGameProgress();
       updateGameScreen(msg);
     }
     function resetGameSession() {
       if (gAuto) toggleGameAuto(0);
       gCash = 1000000; gQty = 0; gAvg = 0; gFeesPaid = 0; gRealNet = 0; gWins = 0; gLosses = 0;
+      saveGameProgress();
       pickSimStock(gTicker);
     }
 
@@ -3949,7 +4010,7 @@ ${body}
         if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
         $('fbMsg').value = '';
         $('fbStatus').textContent = 'Thanks! Sent straight to Suvra’s dashboard.';
-        toast('Feedback sent — thank you!');
+        if (!claimGameBonus('feedback')) toast('Feedback sent — thank you!');
       } catch (err) {
         $('fbStatus').textContent = wittyErr(err.message || 'Could not send right now.');
       } finally {
