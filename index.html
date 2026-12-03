@@ -770,7 +770,13 @@
               <button type="button" class="app-pill" onclick="pickGameQuick('TATASTEEL.NS','TATASTEEL',this)">TATASTEEL</button>
               <button type="button" class="app-pill" onclick="pickGameQuick('ZOMATO.NS','ZOMATO',this)">ZOMATO</button>
             </div>
-            <button class="mini-btn" type="button" onclick="resetGameSession()">↻ Reset ₹10L</button>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <div class="skill-pill" style="margin:0;" role="group" aria-label="Game feed mode">
+                <button type="button" class="skill-btn active" id="gModeLiveBtn" onclick="setGamePlayMode('LIVE')">● Live</button>
+                <button type="button" class="skill-btn" id="gModeReplayBtn" onclick="setGamePlayMode('REPLAY')">▶ Replay</button>
+              </div>
+              <button class="mini-btn" type="button" onclick="resetGameSession()">↻ Reset ₹10L</button>
+            </div>
           </div>
 
           <div class="stock-wrap" style="margin-bottom:10px;">
@@ -790,9 +796,13 @@
             </div>
             <canvas id="gChartCanvas" style="width:100%; height:270px; display:block; border-radius:10px; background:var(--bg); border:1px solid var(--border);"></canvas>
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:10px;">
-              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <div id="gReplayCtrls" style="display:none; gap:6px; flex-wrap:wrap;">
                 <button type="button" class="mini-btn" onclick="gameNextCandle()">⏭ Next Candle</button>
                 <button type="button" class="mini-btn" id="gAutoBtn" onclick="toggleGameAuto()">▶ Live Play (1s)</button>
+              </div>
+              <div id="gLiveCtrls" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                <button type="button" class="mini-btn" onclick="pollGameLivePrice(true)">↻ Refresh Tick</button>
+                <span class="muted-note" id="gLiveTickTime">Auto-updating every 5s</span>
               </div>
               <div style="font-size:11.5px; color:var(--muted); display:flex; gap:10px; flex-wrap:wrap;">
                 <span><span style="color:#3b82f6;">---</span> Avg Buy</span>
@@ -2783,6 +2793,69 @@ ${body}
 
     let gInited = false, gTicker = '^NSEI', gTitle = 'NIFTY 50', gAllCandles = [], gVisCount = 0;
     let gCash = 1000000, gQty = 0, gAvg = 0, gFeesPaid = 0, gRealNet = 0, gWins = 0, gLosses = 0, gAuto = null, gEntryDate = '', gMarkers = [];
+    let gPlayMode = 'LIVE', gLivePoll = null, gPrevClose = 0;
+
+    function setGamePlayMode(mode) {
+      gPlayMode = mode;
+      $('gModeLiveBtn').classList.toggle('active', mode === 'LIVE');
+      $('gModeReplayBtn').classList.toggle('active', mode === 'REPLAY');
+      $('gLiveCtrls').style.display = mode === 'LIVE' ? 'flex' : 'none';
+      $('gReplayCtrls').style.display = mode === 'REPLAY' ? 'flex' : 'none';
+      if (mode === 'LIVE') {
+        if (gAuto) toggleGameAuto();
+        gVisCount = gAllCandles.length;
+        startGameLivePoll();
+        pollGameLivePrice(true);
+      } else {
+        stopGameLivePoll();
+        gVisCount = Math.min(30, gAllCandles.length);
+        updateGameScreen(`Replay mode: step through ${gTitle} candles at your own pace!`);
+      }
+    }
+    function startGameLivePoll() {
+      stopGameLivePoll();
+      if (gPlayMode !== 'LIVE' || !liveMode) return;
+      gLivePoll = setInterval(() => {
+        if (!document.hidden && $('paneGame').classList.contains('active') && gPlayMode === 'LIVE' && liveMode) {
+          pollGameLivePrice(false);
+        }
+      }, 5000);
+    }
+    function stopGameLivePoll() {
+      if (gLivePoll) { clearInterval(gLivePoll); gLivePoll = null; }
+    }
+    async function pollGameLivePrice(manual = false) {
+      if (!liveMode || gPlayMode !== 'LIVE' || !gAllCandles.length) return;
+      try {
+        const data = await fetchViaProxy(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(gTicker)}?interval=1m&range=1d&_t=${Date.now()}`);
+        const res = data?.chart?.result?.[0];
+        const meta = res?.meta;
+        const q = res?.indicators?.quote?.[0];
+        const liveP = Number(meta?.regularMarketPrice);
+        if (Number(meta?.chartPreviousClose ?? meta?.previousClose) > 0) gPrevClose = Number(meta.chartPreviousClose ?? meta.previousClose);
+        if (q && Array.isArray(q.close) && q.close.length > 5) {
+          const fresh = [];
+          for (let i = 0; i < q.close.length; i++) {
+            if (q.open[i] > 0 && q.high[i] > 0 && q.low[i] > 0 && q.close[i] > 0) {
+              fresh.push({ o: q.open[i], h: q.high[i], l: q.low[i], c: q.close[i] });
+            }
+          }
+          if (fresh.length >= 5) gAllCandles = fresh.slice(-120);
+        }
+        if (Number.isFinite(liveP) && liveP > 0 && gAllCandles.length) {
+          const last = gAllCandles[gAllCandles.length - 1];
+          last.c = liveP;
+          last.h = Math.max(last.h, liveP);
+          last.l = Math.min(last.l, liveP);
+        }
+        gVisCount = gAllCandles.length;
+        set('gSourceBadge', '● Live Market');
+        set('gLiveTickTime', 'Updated ' + new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+        updateGameScreen(manual ? `Live tick refreshed for ${gTitle}: ${money(gAllCandles[gVisCount - 1].c)}` : '');
+      } catch (e) {
+        if (manual) toast(wittyErr('Live tick fetch paused — retrying in 5s.'));
+      }
+    }
 
     function synthCandles(base = 24000) {
       const arr = []; let p = base;
@@ -2863,8 +2936,10 @@ ${body}
       let loaded = [];
       if (liveMode) {
         try {
-          const data = await fetchViaProxy(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=5m&range=5d`);
+          const data = await fetchViaProxy(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1m&range=1d&_t=${Date.now()}`);
           const res = data?.chart?.result?.[0];
+          const meta = res?.meta;
+          gPrevClose = Number(meta?.chartPreviousClose ?? meta?.previousClose) || 0;
           const q = res?.indicators?.quote?.[0];
           if (q && Array.isArray(q.close)) {
             for (let i = 0; i < q.close.length; i++) {
@@ -2873,20 +2948,27 @@ ${body}
               }
             }
           }
+          const liveP = Number(meta?.regularMarketPrice);
+          if (loaded.length && Number.isFinite(liveP) && liveP > 0) {
+            const last = loaded[loaded.length - 1];
+            last.c = liveP; last.h = Math.max(last.h, liveP); last.l = Math.min(last.l, liveP);
+          }
         } catch (e) {}
       }
-      if (loaded.length >= 25) {
+      if (loaded.length >= 10) {
         gAllCandles = loaded.slice(-120);
-        set('gSourceBadge', '● Live 5m Candles');
+        set('gSourceBadge', gPlayMode === 'LIVE' ? '● Live Market' : '5m/1m Replay');
       } else {
         const base = ticker === '^NSEI' ? 24180 : ticker === '^NSEBANK' ? 52140 : ticker === '^BSESN' ? 79850 : 1250;
         gAllCandles = synthCandles(base);
+        gPrevClose = base;
         set('gSourceBadge', 'Offline Sim');
       }
-      gVisCount = Math.min(30, gAllCandles.length);
+      gVisCount = gPlayMode === 'LIVE' ? gAllCandles.length : Math.min(30, gAllCandles.length);
       const p = gAllCandles[gVisCount - 1].c;
       $('gQtyIn').value = p > 15000 ? 2 : p > 2000 ? 10 : 25;
-      updateGameScreen(`Loaded ${gTitle}. Click ▲ BUY to enter a position!`);
+      if (gPlayMode === 'LIVE') startGameLivePoll();
+      updateGameScreen(`Loaded ${gTitle} (${gPlayMode === 'LIVE' ? 'Live Market' : 'Replay'}). Click ▲ BUY to enter a position!`);
     }
 
     function gameBreakevenPrice() {
@@ -2981,7 +3063,7 @@ ${body}
     function updateGameScreen(msg) {
       if (!gAllCandles.length) return;
       const p = gAllCandles[gVisCount - 1].c;
-      const openBase = gAllCandles[0].o;
+      const openBase = gPrevClose || gAllCandles[0].o;
       const pct = openBase ? ((p - openBase) / openBase) * 100 : 0;
       set('gLivePrice', money(p));
       const chgEl = $('gChgBadge');
