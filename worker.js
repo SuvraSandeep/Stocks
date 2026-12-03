@@ -32,7 +32,7 @@ async function sbRest(env, path, opts = {}) {
   if (!base || !key) throw new Error('Supabase Worker secrets not configured');
   const headers = {
     apikey: key,
-    Authorization: `Bearer ${key}`,
+    ...(key.startsWith('eyJ') ? { Authorization: `Bearer ${key}` } : {}),
     'Content-Type': 'application/json',
     ...(opts.headers || {})
   };
