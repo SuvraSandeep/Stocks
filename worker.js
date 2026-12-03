@@ -116,6 +116,24 @@ export default {
       if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) {
         return jsonResp({ error: 'Feedback storage not configured yet.' }, 503);
       }
+      const auth = request.headers.get('Authorization') || '';
+      const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+      if (!token) {
+        return jsonResp({ error: 'Please sign in first to send feedback.' }, 401);
+      }
+      const sbBase = env.SUPABASE_URL.replace(/\/+$/, '');
+      const uRes = await fetch(`${sbBase}/auth/v1/user`, {
+        headers: { apikey: env.SUPABASE_ANON_KEY || env.SUPABASE_SERVICE_KEY, Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(8000)
+      });
+      if (!uRes.ok) {
+        return jsonResp({ error: 'Session expired — please sign in again to send feedback.' }, 401);
+      }
+      const verifiedUser = await uRes.json();
+      if (!verifiedUser?.id) {
+        return jsonResp({ error: 'Please sign in first to send feedback.' }, 401);
+      }
+
       let body;
       try { body = await request.json(); } catch { return jsonResp({ error: 'Invalid JSON' }, 400); }
       const message = String(body.message || '').trim();
@@ -125,8 +143,8 @@ export default {
       const allowedCats = ['Bug', 'Wrong Broker Fee', 'Feature Idea', 'Just Saying Hi', 'General'];
       const category = allowedCats.includes(body.category) ? body.category : 'General';
       const mood = ['😄', '🤔', '😤', '🔥'].includes(body.mood) ? body.mood : '😄';
-      const userEmail = body.userEmail ? String(body.userEmail).slice(0, 120) : null;
-      const userId = body.userId && /^[0-9a-f-]{36}$/i.test(body.userId) ? body.userId : null;
+      const userEmail = verifiedUser.email ? String(verifiedUser.email).slice(0, 120) : null;
+      const userId = /^[0-9a-f-]{36}$/i.test(verifiedUser.id) ? verifiedUser.id : null;
 
       try {
         const res = await sbRest(env, '/rest/v1/user_feedback', {

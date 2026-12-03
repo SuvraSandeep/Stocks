@@ -240,9 +240,11 @@
     .leg-row > :nth-child(1) { grid-area: q; } .leg-row > :nth-child(2) { grid-area: p; } .leg-row > :nth-child(3) { grid-area: d; }
     .leg-row > :nth-child(4) { grid-area: e; } .leg-row > :nth-child(5) { grid-area: x; }
     .leg-row input, .leg-row select { padding: 6px 7px; font-size: 13px; background: var(--card); }
+    body.beginner .leg-head, body.beginner .leg-row { grid-template-columns: 0.9fr 1fr 1.25fr 30px; grid-template-areas: "q p d x"; }
     @media (max-width: 460px) {
       .leg-head { display: none; }
       .leg-row { grid-template-columns: 1fr 1fr 30px; grid-template-areas: "q p x" "d e x"; padding-bottom: 6px; border-bottom: 1px dashed var(--border); }
+      body.beginner .leg-row { grid-template-columns: 1fr 1fr 30px; grid-template-areas: "q p x" "d d x"; }
     }
     #proIntraDate { display: none; }
     #mainForm.intra #proIntraDate { display: flex; }
@@ -472,7 +474,7 @@
             <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
               <span class="muted-note" id="saveStateLbl" style="margin:0;">✓ Saved on device</span>
               <button class="mini-btn" style="border-color:rgba(16,185,129,0.5); color:var(--green);" onclick="saveTradeExplicit()">💾 Save</button>
-              <button class="mini-btn" onclick="duplicateTrade()">Duplicate</button>
+              <button class="mini-btn expert-only" onclick="duplicateTrade()">Duplicate</button>
               <button class="del-btn" onclick="deleteStock()">Remove</button>
             </div>
           </div>
@@ -594,7 +596,7 @@
             <input type="checkbox" id="taxCheck" onchange="updateMeta('tax', this.checked)" style="width:18px; height:18px;" />
           </div>
 
-          <details class="accordion">
+          <details class="accordion expert-only">
             <summary><span>Export, backup &amp; settings</span><span class="hint">Tools</span></summary>
             <div class="acc-body">
               <div class="tool-row">
@@ -653,7 +655,7 @@
           <div class="muted-note" id="fifoNote" style="display:none; color:var(--accent); font-weight:700; margin-top:4px;"></div>
           <div class="muted-note" id="savingsNudge" style="display:none; color:var(--gold); font-weight:600; margin-top:4px;"></div>
 
-          <details class="accordion">
+          <details class="accordion expert-only">
             <summary><span>Total charges: <strong id="accTotalFee" style="color:var(--gold);">₹0.00</strong></span><span class="hint">Breakdown</span></summary>
             <div class="acc-body">
               <div class="fee-row"><span id="lBrok">Brokerage</span><span id="fBrok">₹0.00</span></div>
@@ -1024,24 +1026,30 @@
           <span class="step-title">Send Feedback to the Builder</span>
           <span class="step-hint">Goes straight to Suvra’s dashboard</span>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
-          <select id="fbCat" style="background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:7px 10px;font-size:13px;">
-            <option value="Feature Idea">Feature Idea</option>
-            <option value="Wrong Broker Fee">Wrong Broker Fee</option>
-            <option value="Bug">Bug</option>
-            <option value="Just Saying Hi">Just Saying Hi</option>
-          </select>
-          <select id="fbMood" style="background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:7px 10px;font-size:13px;">
-            <option value="😄">😄 Loving it</option>
-            <option value="🤔">🤔 Confused / Question</option>
-            <option value="😤">😤 Found an issue</option>
-            <option value="🔥">🔥 Feature request</option>
-          </select>
+        <div id="fbLoginGate" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:12px;">
+          <span class="muted-note" style="margin:0;">🔒 Please sign in (free, 1 click) to send feedback. Guests cannot submit feedback.</span>
+          <button type="button" class="excel-btn" onclick="openAuthModal()">Sign In to Send Feedback</button>
         </div>
-        <textarea id="fbMsg" rows="3" maxlength="1500" placeholder="Spot a wrong tax rate, a UI glitch, or have an idea? Tell me here..." style="width:100%;background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px;font-family:inherit;font-size:13px;resize:vertical;"></textarea>
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; gap:8px;">
-          <span class="muted-note" id="fbStatus">Guest-friendly · No login needed</span>
-          <button class="excel-btn" id="fbSubmitBtn" onclick="submitFeedback()">Send Feedback</button>
+        <div id="fbFormWrap" style="display:none;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+            <select id="fbCat" style="background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:7px 10px;font-size:13px;">
+              <option value="Feature Idea">Feature Idea</option>
+              <option value="Wrong Broker Fee">Wrong Broker Fee</option>
+              <option value="Bug">Bug</option>
+              <option value="Just Saying Hi">Just Saying Hi</option>
+            </select>
+            <select id="fbMood" style="background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:7px 10px;font-size:13px;">
+              <option value="😄">😄 Loving it</option>
+              <option value="🤔">🤔 Confused / Question</option>
+              <option value="😤">😤 Found an issue</option>
+              <option value="🔥">🔥 Feature request</option>
+            </select>
+          </div>
+          <textarea id="fbMsg" rows="3" maxlength="1500" placeholder="Spot a wrong tax rate, a UI glitch, or have an idea? Tell me here..." style="width:100%;background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px;font-family:inherit;font-size:13px;resize:vertical;"></textarea>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; gap:8px;">
+            <span class="muted-note" id="fbStatus">Signed-in users only</span>
+            <button class="excel-btn" id="fbSubmitBtn" onclick="submitFeedback()">Send Feedback</button>
+          </div>
         </div>
       </div>
     </section>
@@ -2086,13 +2094,13 @@
       $('chipsBar').innerHTML = html + `<button class="chip-new" onclick="addBlankTrade()">+ New Trade</button>`;
     }
 
-    const exchSel = (side, l) => `<select aria-label="${side === 'buys' ? 'Buy' : 'Sell'} exchange" onchange="updateLeg('${side}', ${l.id}, 'exch', this.value)">
+    const exchSel = (side, l) => `<select class="expert-only" aria-label="${side === 'buys' ? 'Buy' : 'Sell'} exchange" onchange="updateLeg('${side}', ${l.id}, 'exch', this.value)">
       <option value="NSE" ${l.exch === 'NSE' ? 'selected' : ''}>NSE</option><option value="BSE" ${l.exch === 'BSE' ? 'selected' : ''}>BSE</option></select>`;
     function legRow(side, l, canRemove) {
       const nm = side === 'buys' ? 'Buy' : 'Sell';
       return `<div class="leg-row">
-        <input type="number" inputmode="numeric" min="0" step="1" value="${l.qty || ''}" placeholder="Qty" aria-label="${nm} quantity" data-leg data-side="${side}" data-id="${l.id}" data-f="qty" oninput="updateLeg('${side}', ${l.id}, 'qty', this.value)" />
-        <input type="number" inputmode="decimal" min="0" step="0.05" value="${l.price || ''}" placeholder="Price" aria-label="${nm} price" data-leg data-side="${side}" data-id="${l.id}" data-f="price" oninput="updateLeg('${side}', ${l.id}, 'price', this.value)" />
+        <input type="number" inputmode="numeric" min="0" step="1" value="${l.qty || ''}" placeholder="e.g. 100" aria-label="${nm} shares quantity" data-leg data-side="${side}" data-id="${l.id}" data-f="qty" oninput="updateLeg('${side}', ${l.id}, 'qty', this.value)" />
+        <input type="number" inputmode="decimal" min="0" step="0.05" value="${l.price || ''}" placeholder="e.g. 201.40" aria-label="${nm} price in rupees" data-leg data-side="${side}" data-id="${l.id}" data-f="price" oninput="updateLeg('${side}', ${l.id}, 'price', this.value)" />
         <input type="date" value="${esc(l.date)}" aria-label="${nm} date" data-leg data-side="${side}" data-id="${l.id}" data-f="date" onchange="updateLeg('${side}', ${l.id}, 'date', this.value)" />
         ${exchSel(side, l)}
         <button class="rem-x" aria-label="Remove order" onclick="removeLeg('${side}', ${l.id})" ${canRemove ? '' : 'disabled'}>✕</button>
@@ -2112,11 +2120,11 @@
       $('proIntraDateInput').value = intradayDate(s);
       set('saveStateLbl', sbSession && sbUser ? '☁ Synced to account' : '✓ Saved on device');
 
-      const head = side => `<div class="leg-head"><span>Qty</span><span>Price ₹</span><span>${side} date</span><span>Exch</span><span></span></div>`;
+      const head = side => `<div class="leg-head"><span>Shares (Qty)</span><span>Price (₹)</span><span>${side} date</span><span class="expert-only">Exch</span><span></span></div>`;
       $('buyLegsList').innerHTML = head('Buy') + s.buys.map(b => legRow('buys', b, s.buys.length > 1)).join('');
       $('sellLegsList').innerHTML = s.sells.length
         ? head('Sell') + s.sells.map(l => legRow('sells', l, true)).join('')
-        : `<div class="muted-note">No sells yet — still holding.</div>`;
+        : `<div class="muted-note">No sells yet — leave empty to use Sell Now vs. Wait, or tap + Add sell.</div>`;
     }
 
     function renderRateLabels() {
@@ -3950,6 +3958,8 @@ ${body}
       const loggedIn = !!(sbSession && sbUser);
       $('authLoggedOutView').style.display = loggedIn ? 'none' : 'block';
       $('authLoggedInView').style.display = loggedIn ? 'block' : 'none';
+      if ($('fbLoginGate')) $('fbLoginGate').style.display = loggedIn ? 'none' : 'flex';
+      if ($('fbFormWrap')) $('fbFormWrap').style.display = loggedIn ? 'block' : 'none';
       const btn = $('authBtn');
       if (loggedIn) {
         const shortName = (sbUser.email || 'Account').split('@')[0].slice(0, 14);
@@ -4090,6 +4100,7 @@ ${body}
       } catch (e) { renderAuthModalState(); }
     }
     async function submitFeedback() {
+      if (!sbSession?.access_token || !sbUser) { openAuthModal(); return; }
       const msg = ($('fbMsg').value || '').trim();
       if (msg.length < 3) { $('fbStatus').textContent = 'Please write at least 3 characters.'; return; }
       const btn = $('fbSubmitBtn');
@@ -4097,10 +4108,9 @@ ${body}
       try {
         const res = await fetch('/api/feedback', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sbSession.access_token}` },
           body: JSON.stringify({
-            category: $('fbCat').value, mood: $('fbMood').value, message: msg,
-            userEmail: sbUser?.email || null, userId: sbUser?.id || null
+            category: $('fbCat').value, mood: $('fbMood').value, message: msg
           })
         });
         const data = await res.json().catch(() => ({}));
