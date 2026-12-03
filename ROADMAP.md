@@ -1,32 +1,39 @@
-# JebMeKitna — Roadmap & Future Enhancements
+# JebMeKitna — Focused Enhancement & UX Plan
 
-Reference list of remaining polish items and high-impact features for **JebMeKitna**.
-
----
-
-## 1. Polish & Cleanup (Quick Wins)
-- [ ] **Custom Domain:** Point a clean domain (e.g., `jebmekitna.in` / `.com`) to the Cloudflare Worker instead of `jebmekitna.suvra-stg.workers.dev`. *(Skipped for now — keeping free `workers.dev`)*
-- [x] **Cleaner Draft Tabs:** Show `(Draft)` instead of `(—)` on empty trade tabs, and add a quick `✕` close button directly on tabs.
-- [ ] **End-to-End Mobile QA:** Test Calculator (Beginner/Expert), Holdings CSV Import, and Trading Game sticky mobile dock on real Android/iOS screens.
-- [x] **Update Guide & About Copy:** Align **User Guide** and **About** text with Split/Average default, Any-Broker Holdings CSV import, and optional Cloud Sync.
+> **Core Mission:** *Stop celebrating gross profit.* Give Indian retail traders their exact **Net In-Hand P&L**, **Exit Breakeven**, and **Broker Comparison** across split/averaged orders — fast, clean, and mobile-friendly.
 
 ---
 
-## 2. High-Impact Enhancements (Ranked by Value)
-1. **1-Click "Refresh All Live Prices" (Portfolio MTM)**
-   - Fetch live NSE/BSE prices for all open holdings at once so total Net P&L updates in one tap.
-2. **Smart STCG (20%) vs LTCG (12.5%) Tax Auto-Detection**
-   - Use Buy Date & Sell Date (`heldDays > 365`) to automatically distinguish Long-Term vs Short-Term Capital Gains on Delivery trades.
-3. **Equity F&O (Options & Futures) Calculator**
-   - Support Nifty / BankNifty Options & Futures (flat ₹20/order brokerage, STT on sell premium, exchange transaction charges, SEBI, stamp duty, 18% GST).
-4. **Shareable P&L Card (PNG Export)**
-   - Generate a clean WhatsApp/X-ready P&L summary image (*Gross vs Net In-Hand + Broker Charges*) for organic sharing.
-5. **PWA ("Add to Home Screen")**
-   - Add `manifest.webmanifest` + Service Worker so mobile users can install JebMeKitna like a native app.
+## Phase 1 — Instant "Aha!" & Daily Usability (Highest Value, Zero Clutter)
+1. [x] **1-Click "Refresh All Live Prices"**
+   - Add a **↻ Refresh Prices** button in the Portfolio summary bar to update live NSE/BSE CMP across all open holdings in one tap.
+2. [x] **"Fee Trap" Plain-English Alert**
+   - When a trade is green in gross profit (`gross > 0`) but charges eat `> 25%` or turn it net red (`net <= 0`), show a clear callout: e.g. *"Fee Trap: +₹120 gross turns −₹22 net after ₹142 charges. Clear ₹204.60 to break even."*
+3. [x] **1-Tap Target Chips (`Breakeven`, `+1%`, `+2%`, `+5%`)**
+   - Clean quick-test chips under **Test Exit / Target Price (₹)** in both Beginner & Expert modes so mobile users can check *"What if I sell at +2%?"* in one tap without typing.
 
 ---
 
-## 3. Custom Domain Notes
-- Standard domains (`.in`, `.com`, `.co.in`, `.app`) are **annual renewals** (ICANN/NIXI registry rule — no true one-time lifetime `.in`/`.com` exists).
-- **Free options:** Cloudflare `*.workers.dev` (current), `*.pages.dev`, `*.github.io`, or free community subdomains (e.g., `is-a.dev`, `js.org`).
-- **Low-cost options:** Cloudflare Registrar (at-cost wholesale pricing, no markup), Porkbun, or Namecheap (often ~₹400–₹900/year for `.in` or `.com` promos, ~₹900–₹1,000/yr renewal).
+## Phase 2 — Real Indian Tax & Position Management
+4. **Smart STCG (20%) vs LTCG (12.5%) Auto-Detection**
+   - Automatically use Buy Date & Sell Date (`heldDays > 365`) on Delivery trades to apply **12.5% LTCG** (with ₹1.25L annual exemption note) vs **20% STCG**.
+5. **1-Tap Partial / Full Exit Helper**
+   - Add quick **Sell 50%** / **Sell All @ CMP** helpers on open positions so users don't have to manually compute half-quantities when booking partial profits.
+
+---
+
+## Phase 3 — Organic Sharing & Native Mobile Feel
+6. **Shareable "Truth Receipt" PNG Card**
+   - Download a crisp WhatsApp/X-ready dark-mode image showing *Gross Profit vs. Real Net In-Hand + Charges Paid*.
+7. **PWA ("Add to Home Screen")**
+   - Add `manifest.webmanifest` + app icons so Android/iOS users can install JebMeKitna as a home-screen app.
+
+---
+
+## Completed Foundation
+- [x] Split / Average multi-tranche buys & sells as default
+- [x] Cleaner Beginner mode + step-by-step labels & placeholders
+- [x] Inline `✕` tab close + `(Draft)` label + Cloud Sync deletion fix
+- [x] Signed-in-only Feedback + sanitized Worker errors
+- [x] Sticky thumb-friendly mobile dock for Trading Game
+- [x] Updated User Guide & About copy

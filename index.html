@@ -480,7 +480,8 @@
             </div>
             <div class="sum-meta" id="sumMeta"></div>
           </div>
-          <div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <button type="button" class="mini-btn" id="refreshAllBtn" onclick="refreshAllLivePrices()" title="Fetch live prices for all open holdings">↻ Refresh Prices</button>
             <label for="rangeSel" class="sr-only">Period</label>
             <select id="rangeSel" onchange="setRange(this.value)">
               <option value="today">Today</option>
@@ -688,6 +689,7 @@
           <div class="fee-row big"><span id="rNetLbl">Net in-hand</span><span id="rNetCopy">₹0.00</span></div>
           <div class="muted-note" id="fifoNote" style="display:none; color:var(--accent); font-weight:700; margin-top:4px;"></div>
           <div class="muted-note" id="savingsNudge" style="display:none; color:var(--gold); font-weight:600; margin-top:4px;"></div>
+          <div id="feeTrapAlert" style="display:none; margin-top:8px; padding:8px 10px; border-radius:8px; font-size:12px; font-weight:700; line-height:1.45; border:1px solid rgba(245,158,11,0.45); background:rgba(245,158,11,0.1); color:var(--gold);"></div>
 
           <details class="accordion expert-only">
             <summary><span>Total charges: <strong id="accTotalFee" style="color:var(--gold);">₹0.00</strong></span><span class="hint">Breakdown</span></summary>
@@ -2294,6 +2296,23 @@
           savEl.textContent = `💡 Tip: On ${best.label}, total charges for this trade would be ${money(bestFees)} (save ${money(m.totalFees - bestFees)}).`;
         } else savEl.style.display = 'none';
       } else savEl.style.display = 'none';
+
+      const trapEl = $('feeTrapAlert');
+      if (m.status !== 'EMPTY' && m.grossTotal > 0 && (m.net <= 0 || m.totalFees / m.grossTotal > 0.25)) {
+        const pct = Math.round((m.totalFees / m.grossTotal) * 100);
+        trapEl.style.display = 'block';
+        if (m.net <= 0) {
+          trapEl.style.borderColor = 'rgba(239,68,68,0.45)';
+          trapEl.style.background = 'rgba(239,68,68,0.1)';
+          trapEl.style.color = 'var(--red)';
+          trapEl.textContent = `⚠ Fee Trap: Gross is ${sgn(m.grossTotal)}, but ${money(m.totalFees)} in charges turns it into ${arrowSgn(m.net)} net. Clear ${money(m.breakeven)} to break even.`;
+        } else {
+          trapEl.style.borderColor = 'rgba(245,158,11,0.45)';
+          trapEl.style.background = 'rgba(245,158,11,0.1)';
+          trapEl.style.color = 'var(--gold)';
+          trapEl.textContent = `⚠ Heavy Fee Drag: Charges eat ${pct}% (${money(m.totalFees)}) of your ${sgn(m.grossTotal)} gross profit.`;
+        }
+      } else trapEl.style.display = 'none';
       set('rRoi', `${r2(m.roi).toFixed(2)}% of ${money(m.totBuyVal, 0)}`);
       $('rRoi').className = m.totBuyVal > 0 ? cls(m.roi) : '';
       set('bePill', m.status === 'EMPTY' ? '⚖️ Breakeven sell: —' : `⚖️ Breakeven sell: ${money(m.breakeven)}`);
@@ -2591,6 +2610,39 @@ ${body}
         quoteCache[ticker] = { ...(quoteCache[ticker] || {}), loading: false, err: wittyErr(`Could not fetch ${ticker}.`) };
       }
       renderLiveQuoteBox();
+    }
+    async function refreshAllLivePrices() {
+      if (!liveMode) { toast('Switch to Live mode at the top to refresh prices.'); return; }
+      const targets = stocks.filter(s => s.symbol && calcMetrics(s).openQty > 0);
+      if (!targets.length) { toast('No open holdings with a stock symbol to refresh.'); return; }
+      const btn = $('refreshAllBtn');
+      if (btn) { btn.disabled = true; btn.textContent = '↻ Refreshing…'; }
+      const keys = [...new Set(targets.map(s => quoteKey(s.symbol, s.buys[0]?.exch || 'NSE')))];
+      let updated = 0;
+      await Promise.allSettled(keys.map(async ticker => {
+        const data = await fetchViaProxy(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1m&range=1d`);
+        const meta = data?.chart?.result?.[0]?.meta, price = Number(meta?.regularMarketPrice);
+        if (!Number.isFinite(price) || price <= 0) return;
+        const prev = Number(meta?.chartPreviousClose ?? meta?.previousClose);
+        const chg = Number.isFinite(prev) && prev > 0 ? price - prev : 0;
+        const chgPct = Number.isFinite(prev) && prev > 0 ? (chg / prev) * 100 : 0;
+        const [sym, suf] = ticker.split('.');
+        quoteCache[ticker] = {
+          sym, exch: suf === 'BO' ? 'BSE' : 'NSE', price, prevClose: prev, change: chg, changePct: chgPct,
+          name: meta?.shortName || sym, ts: Date.now(),
+          time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+          loading: false, err: ''
+        };
+        targets.forEach(s => {
+          if (quoteKey(s.symbol, s.buys[0]?.exch || 'NSE') === ticker) { s.cmp = r2(price); updated++; }
+        });
+      }));
+      if (btn) { btn.disabled = false; btn.textContent = '↻ Refresh Prices'; }
+      if (updated) {
+        const c = cur(); if (c && $('cmpInput')) $('cmpInput').value = c.cmp || '';
+        save(); renderAll();
+        toast(`Updated live prices for ${updated} open holding(s).`);
+      } else toast(wittyErr('Could not fetch live prices right now.'));
     }
     function applyLivePrice(target) {
       const s = cur(); if (!s || !s.symbol) return;
