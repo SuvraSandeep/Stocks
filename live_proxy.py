@@ -7,7 +7,7 @@ import webbrowser
 
 PORT = 8765
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-HTML_FILE = "Real P&L Calculator.html"
+HTML_FILE = "index.html"
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -24,7 +24,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.path = "/" + urllib.parse.quote(HTML_FILE)
             return super().do_GET()
 
-        if parsed.path == "/proxy":
+        if parsed.path in ("/proxy", "/api/proxy"):
             qs = urllib.parse.parse_qs(parsed.query)
             target = (qs.get("url") or [""])[0]
             if not target.startswith("https://query1.finance.yahoo.com/"):

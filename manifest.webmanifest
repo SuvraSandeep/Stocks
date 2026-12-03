@@ -1,0 +1,17 @@
+{
+  "name": "JebMeKitna — Real Net P&L Calculator",
+  "short_name": "JebMeKitna",
+  "description": "Just Exact Bill, Minus Everything — Keep It True, Net & Accurate.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "assets/jebmekitna-logo.jpg",
+      "sizes": "1024x1024",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}

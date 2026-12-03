@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.backup.html
+.DS_Store
+Thumbs.db
+ui-preview.html
+fee_diff_report.md
