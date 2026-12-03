@@ -1,0 +1,11 @@
+.git
+.github
+api
+functions
+scripts
+live_proxy.py
+Start Live P&L.bat
+worker.js
+wrangler.jsonc
+GUIDE_AND_ROADMAP.md
+README.md
