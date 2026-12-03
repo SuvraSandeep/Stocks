@@ -3333,7 +3333,6 @@ ${body}
       gCash = 1000000; gQty = 0; gAvg = 0; gFeesPaid = 0; gRealNet = 0; gWins = 0; gLosses = 0;
       pickSimStock(gTicker);
     }
-    document.addEventListener('click', e => { if (!e.target.closest('#paneGame .stock-wrap')) $('gSearchDrop').classList.remove('open'); });
 
     /* ================= Part 2: History Graphs & Multi-App Import Wizard ================= */
     const metricsCache = new Map();
