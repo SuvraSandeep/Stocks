@@ -334,6 +334,7 @@
     .app-pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
     .dropzone { border: 1.5px dashed var(--border); border-radius: 12px; padding: 20px; text-align: center; background: var(--panel); cursor: pointer; margin: 10px 0; transition: border-color .15s; }
     .dropzone.drag { border-color: var(--accent); }
+    .excel-btn:disabled { opacity: 0.55; cursor: not-allowed; }
   </style>
 </head>
 <body class="beginner">
@@ -901,7 +902,7 @@
             <p class="muted-note" style="margin:0 0 8px;">Tip even ₹1 via UPI or send Feedback to unlock <strong>+₹1,000</strong> game cash (once every 5 hrs).</p>
             <img src="assets/jebmekitna-upi-qr.png" alt="JebMeKitna Chai-Pani UPI QR — Suvra Sandeep Dwibedy" style="width:100%; max-width:210px; border-radius:14px; border:1px solid var(--border); display:block; margin:0 auto 10px;" />
             <div style="display:flex; flex-direction:column; gap:6px;">
-              <button type="button" class="excel-btn" id="gBonusTipBtn" style="justify-content:center;" onclick="claimGameBonus('tip')">☕ Tipped ₹1+ — Claim +₹1,000</button>
+              <button type="button" class="excel-btn" id="gBonusTipBtn" style="justify-content:center;" onclick="onTipBoostClick()">☕ Tipped ₹1+ — Claim +₹1,000</button>
               <button type="button" class="mini-btn" onclick="switchPane('about');setTimeout(()=>$('fbMsg')?.focus(),200)">💬 Send Feedback for +₹1,000</button>
               <span class="muted-note" id="gBonusStatus">Ready to claim!</span>
             </div>
@@ -1186,6 +1187,18 @@
           <button class="del-btn" onclick="deleteMyCloudData()">Delete Cloud Copy</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Chai-Pani Honor System & Cooldown Modal -->
+  <div class="modal-backdrop" id="bonusModal" role="dialog" aria-modal="true" aria-labelledby="bonusModalTitle" onclick="if(event.target===this)closeBonusModal()">
+    <div class="modal-card" style="max-width:430px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+        <h2 id="bonusModalTitle" style="margin:0; font-size:17px;">Honor-System Check</h2>
+        <button class="mini-btn" onclick="closeBonusModal()">✕</button>
+      </div>
+      <p id="bonusModalBody" style="margin:0 0 14px; font-size:13.5px; color:var(--muted);"></p>
+      <div id="bonusModalActions" style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;"></div>
     </div>
   </div>
 
@@ -2868,12 +2881,30 @@ ${body}
       const rem = BONUS_COOLDOWN_MS - (Date.now() - gLastBonusAt);
       if (rem > 0) {
         const hrs = Math.floor(rem / 3600000), mins = Math.ceil((rem % 3600000) / 60000);
-        btn.disabled = true;
+        btn.style.opacity = '0.68';
         st.textContent = `Next +₹1,000 boost in ${hrs}h ${mins}m`;
       } else {
-        btn.disabled = false;
+        btn.style.opacity = '';
         st.textContent = 'Ready to claim! (1x per 5 hours)';
       }
+    }
+    function closeBonusModal() { $('bonusModal').classList.remove('open'); }
+    function onTipBoostClick() {
+      const rem = BONUS_COOLDOWN_MS - (Date.now() - gLastBonusAt);
+      const titleEl = $('bonusModalTitle'), bodyEl = $('bonusModalBody'), actEl = $('bonusModalActions');
+      if (rem > 0) {
+        const hrs = Math.floor(rem / 3600000), mins = Math.ceil((rem % 3600000) / 60000);
+        titleEl.textContent = 'Whoa there, Dalal Street Wolf! 🐺';
+        bodyEl.innerHTML = `Easy, champ! Even SEBI has cooling-off periods.<br><br>Your pocket already got its +₹1,000 chai boost. Sit tight for <strong>${hrs}h ${mins}m</strong> — or you know, actually make a profitable trade!`;
+        actEl.innerHTML = `<button type="button" class="excel-btn" onclick="closeBonusModal()">Fine, I’ll Wait 😅</button>`;
+      } else {
+        titleEl.textContent = 'Honor-System Check 🕵️‍♂️☕';
+        bodyEl.innerHTML = `Full honesty: we have <strong>zero</strong> payment gateway checking your PhonePe or GPay — no Razorpay, no bank spy, no UPI police.<br><br>So this is <strong>100% on your own conscience</strong>. Did you genuinely drop ₹1+ for Suvra’s chai, or are you about to commit virtual-cash tax evasion?`;
+        actEl.innerHTML = `
+          <button type="button" class="mini-btn" onclick="closeBonusModal()">😅 Caught me — I’ll scan first</button>
+          <button type="button" class="excel-btn" onclick="closeBonusModal();claimGameBonus('tip')">😇 Yes, I genuinely tipped (+₹1,000)</button>`;
+      }
+      $('bonusModal').classList.add('open');
     }
     function claimGameBonus(source = 'tip') {
       const rem = BONUS_COOLDOWN_MS - (Date.now() - gLastBonusAt);
