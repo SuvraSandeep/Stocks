@@ -469,7 +469,9 @@
 
           <div class="step-head">
             <span class="step-title">2. Stock &amp; Segment</span>
-            <div style="display:flex; gap:6px;">
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <span class="muted-note" id="saveStateLbl" style="margin:0;">✓ Saved on device</span>
+              <button class="mini-btn" style="border-color:rgba(16,185,129,0.5); color:var(--green);" onclick="saveTradeExplicit()">💾 Save</button>
               <button class="mini-btn" onclick="duplicateTrade()">Duplicate</button>
               <button class="del-btn" onclick="deleteStock()">Remove</button>
             </div>
@@ -516,51 +518,12 @@
           <div id="segSuggest" class="warn-note" style="display:none; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;"></div>
 
           <div class="step-head" style="margin-top:4px;">
-            <span class="step-title">3. Trade Details</span>
-            <span class="step-hint" id="beginnerProNote" style="display:none;">Editing split order in Expert mode</span>
+            <span class="step-title">3. Trade Details (Split / Average)</span>
+            <span class="step-hint">Leave Sell empty if still holding</span>
           </div>
 
-          <div class="mode-switch-bar expert-only">
-            <span>Order entry mode</span>
-            <div class="switch-pill">
-              <button class="sw-btn active" id="btnSimpleMode" aria-pressed="true" onclick="setEntryMode('SIMPLE')">Simple (1 Buy / 1 Sell)</button>
-              <button class="sw-btn" id="btnProMode" aria-pressed="false" onclick="setEntryMode('PRO')">Split / Average</button>
-            </div>
-          </div>
-
-          <!-- SIMPLE -->
-          <div id="simpleView">
-            <div class="grid-2">
-              <div class="field"><label for="sBuyPrice">Buy price (₹)</label>
-                <input type="number" inputmode="decimal" id="sBuyPrice" step="0.05" min="0" placeholder="0.00" oninput="syncFromSimple()" /></div>
-              <div class="field" id="fBuyDate"><label for="sBuyDate" id="sBuyDateLbl">Buy date</label>
-                <input type="date" id="sBuyDate" onchange="syncFromSimple()" /></div>
-              <div class="field"><label for="sSellPrice">Sell price (₹) <span>blank = holding</span></label>
-                <input type="number" inputmode="decimal" id="sSellPrice" step="0.05" min="0" placeholder="0.00" oninput="syncFromSimple()" /></div>
-              <div class="field" id="fSellDate"><label for="sSellDate">Sell date</label>
-                <input type="date" id="sSellDate" onchange="syncFromSimple()" /></div>
-              <div class="field">
-                <label for="sQty">Quantity bought</label>
-                <input type="number" inputmode="numeric" id="sQty" step="1" min="0" placeholder="Enter qty (e.g. 100)" oninput="syncFromSimple()" />
-                <div class="qty-chips">
-                  <button class="qty-chip" type="button" onclick="bumpSimpleQty(10)">+10</button>
-                  <button class="qty-chip" type="button" onclick="bumpSimpleQty(25)">+25</button>
-                  <button class="qty-chip" type="button" onclick="bumpSimpleQty(50)">+50</button>
-                  <button class="qty-chip" type="button" onclick="bumpSimpleQty(100)">+100</button>
-                </div>
-              </div>
-              <div class="field"><label for="sExch">Exchange</label>
-                <select id="sExch" onchange="syncFromSimple()">
-                  <option value="NSE">NSE</option>
-                  <option value="BSE">BSE</option>
-                </select></div>
-              <div class="field expert-only"><label for="sSellQty">Quantity sold <span>blank = same</span></label>
-                <input type="number" inputmode="numeric" id="sSellQty" step="1" min="0" placeholder="same" oninput="syncFromSimple()" /></div>
-            </div>
-          </div>
-
-          <!-- PRO (Expert only) -->
-          <div id="proView" class="expert-only" style="display:none;">
+          <!-- Split / Average (Always Active) -->
+          <div id="proView">
             <div class="field" id="proIntraDate" style="margin-bottom:10px;">
               <label for="proIntraDateInput">Buy date (intraday – all orders same day)</label>
               <input type="date" id="proIntraDateInput" onchange="setIntradayDate(this.value)" />
@@ -1592,7 +1555,8 @@
       const out = {
         id: Number(s?.id) || uid(), symbol: cleanSym(s?.symbol),
         type: s?.type === 'DELIVERY' ? 'DELIVERY' : 'INTRADAY',
-        mode: s?.mode === 'PRO' || buys.length > 1 || sells.length > 1 ? 'PRO' : 'SIMPLE',
+        mode: 'PRO',
+        updatedAt: Number(s?.updatedAt) || Date.now(),
         cmp: Math.max(0, num(s?.cmp)), tax: !!s?.tax, exitDate: isDate(s?.exitDate) ? s.exitDate : '',
         buys, sells
       };
@@ -1608,7 +1572,7 @@
       });
     }
     function newTrade() {
-      return cleanStock({ id: uid(), symbol: '', type: 'INTRADAY', mode: 'SIMPLE', cmp: 0, tax: false, buys: [{ date: localDate() }], sells: [] });
+      return cleanStock({ id: uid(), symbol: '', type: 'INTRADAY', mode: 'PRO', cmp: 0, tax: false, buys: [{ date: localDate() }], sells: [] });
     }
 
     let stocks = [], rates = { ...DEFAULT_RATES }, range = 'today', theme = 'dark', activeId = null;
@@ -1949,13 +1913,6 @@
         const on = bad.has(`${el.dataset.side}:${el.dataset.id}:${el.dataset.f}`);
         el.classList.toggle('invalid', on); el.setAttribute('aria-invalid', on ? 'true' : 'false');
       });
-      const map = { sBuyPrice: ['buys', 'price'], sQty: ['buys', 'qty'], sBuyDate: ['buys', 'date'], sSellPrice: ['sells', 'price'], sSellQty: ['sells', 'qty'], sSellDate: ['sells', 'date'] };
-      Object.entries(map).forEach(([id, [side, f]]) => {
-        const leg = s[side][0];
-        let on = !!leg && bad.has(`${side}:${leg.id}:${f}`);
-        if (id === 'sSellDate' && !leg) on = bad.has('exit:date');
-        $(id).classList.toggle('invalid', on); $(id).setAttribute('aria-invalid', on ? 'true' : 'false');
-      });
       const ex = bad.has('exit:date');
       $('exitDateInput').classList.toggle('invalid', ex); $('exitDateInput').setAttribute('aria-invalid', ex ? 'true' : 'false');
     }
@@ -2027,45 +1984,20 @@
     function onExitDate(val) {
       const s = cur(); if (!s) return;
       s.exitDate = isDate(val) ? val : '';
-      if (s.mode === 'SIMPLE' && !s.sells.length) $('sSellDate').value = exitDateOf(s);
       $('exitDateInput').value = exitDateOf(s);
       save(); renderLite();
     }
-    function bumpSimpleQty(delta) {
-      const el = $('sQty');
-      el.value = Math.max(0, Math.round(num(el.value)) + delta);
-      syncFromSimple();
-    }
-
-    function setEntryMode(mode) {
-      const s = cur(); if (!s || s.mode === mode) return;
-      if (mode === 'PRO') { s.mode = 'PRO'; save(); renderAll(); return; }
-      const snap = snapshot();
-      if (!fitsSimple(s)) {
-        const m = calcMetrics(s), exch = s.buys[0]?.exch || 'NSE';
-        const nb = s.buys.length, ns = s.sells.length, bd = legDates(s.buys), sd = legDates(s.sells);
-        s.buys = [{ id: uid(), qty: m.totBuyQty, price: Number(m.avgBuy.toFixed(4)), exch, date: bd[0] || localDate() }];
-        s.sells = m.totSellQty > 0 ? [{ id: uid(), qty: m.totSellQty, price: Number(m.avgSell.toFixed(4)), exch, date: sd[sd.length - 1] || localDate() }] : [];
-        s.mode = 'SIMPLE'; save(); renderAll();
-        toast(`Merged ${nb} buy and ${ns} sell orders into averages.`, snap);
-        return;
-      }
-      s.mode = 'SIMPLE'; save(); renderAll();
-    }
-
-    function syncFromSimple() {
+    function saveTradeExplicit() {
       const s = cur(); if (!s) return;
-      if (skillMode === 'BEGINNER' && s.mode === 'PRO') { toast('This trade has multiple split orders — switch to Expert mode to edit.'); return; }
-      const bp = Math.max(0, num($('sBuyPrice').value)), sp = Math.max(0, num($('sSellPrice').value));
-      const q = Math.max(0, num($('sQty').value)), ex = $('sExch').value;
-      const sq = $('sSellQty').value === '' ? q : Math.max(0, num($('sSellQty').value));
-      const bd = isDate($('sBuyDate').value) ? $('sBuyDate').value : (s.buys[0]?.date || localDate());
-      const sd = isDate($('sSellDate').value) ? $('sSellDate').value : '';
-      s.buys = [{ id: s.buys[0]?.id ?? uid(), qty: q, price: bp, exch: ex, date: bd }];
-      if (sp > 0) s.sells = [{ id: s.sells[0]?.id ?? uid(), qty: sq, price: sp, exch: ex, date: sd || exitDateOf(s) }];
-      else { s.sells = []; s.exitDate = sd; $('exitDateInput').value = exitDateOf(s); }
-      $('liveExchSel').value = ex;
-      syncIntraday(s); save(); renderLite(); renderLiveQuoteBox();
+      s.updatedAt = Date.now();
+      save();
+      if (sbSession && sbUser) syncWithCloud(false);
+      renderChips();
+      const m = calcMetrics(s);
+      const name = s.symbol || 'Trade';
+      const statusTxt = m.openQty > 0 ? `Holding ${qtyFmt(m.openQty)} qty` : (m.status === 'CLOSED' ? `Net ${sgn(m.net)}` : 'Draft');
+      set('saveStateLbl', sbSession && sbUser ? '☁ Synced to account' : '✓ Saved on device');
+      toast(`💾 Saved ${name} (${statusTxt}) — safe to close or tap + New Trade!`);
     }
     function setIntradayDate(val) {
       const s = cur(); if (!s || !isDate(val)) return;
@@ -2148,7 +2080,7 @@
     function renderChips() {
       const html = visible().map(st => {
         const m = calcMetrics(st);
-        const tag = m.status === 'EMPTY' ? '—' : m.status === 'OPEN' ? '● OPEN' : (r2(m.net) < 0 ? '−₹' : '+₹') + Math.abs(Math.round(m.net)).toLocaleString('en-IN');
+        const tag = m.status === 'EMPTY' ? '—' : m.status === 'OPEN' ? `● Holding ${qtyFmt(m.openQty)}` : (r2(m.net) < 0 ? '−₹' : '+₹') + Math.abs(Math.round(m.net)).toLocaleString('en-IN');
         return `<button class="chip ${st.id === activeId ? 'active' : ''}" aria-pressed="${st.id === activeId}" onclick="selectStock(${st.id})">${esc(st.symbol || 'New trade')} (${tag})</button>`;
       }).join('');
       $('chipsBar').innerHTML = html + `<button class="chip-new" onclick="addBlankTrade()">+ New Trade</button>`;
@@ -2177,37 +2109,14 @@
       const intra = s.type === 'INTRADAY';
       set('segTip', intra ? 'same day' : 'holding overnight');
       $('mainForm').classList.toggle('intra', intra);
-      $('sBuyDateLbl').textContent = intra ? 'Buy date (same day)' : 'Buy date';
       $('proIntraDateInput').value = intradayDate(s);
+      set('saveStateLbl', sbSession && sbUser ? '☁ Synced to account' : '✓ Saved on device');
 
-      const isSimple = skillMode === 'BEGINNER' ? true : s.mode === 'SIMPLE';
-      const lockedPro = skillMode === 'BEGINNER' && s.mode === 'PRO';
-      $('beginnerProNote').style.display = lockedPro ? 'inline' : 'none';
-      $('beginnerProNote').innerHTML = lockedPro ? `Split order (${s.buys.length}B/${s.sells.length}S) · <button type="button" class="mini-btn" style="padding:2px 7px;" onclick="setSkillMode('EXPERT')">Edit in Expert</button>` : '';
-      $('simpleView').querySelectorAll('input, select, button').forEach(el => { el.disabled = lockedPro; });
-      $('btnSimpleMode').classList.toggle('active', s.mode === 'SIMPLE');
-      $('btnProMode').classList.toggle('active', s.mode !== 'SIMPLE');
-      $('btnSimpleMode').setAttribute('aria-pressed', s.mode === 'SIMPLE');
-      $('btnProMode').setAttribute('aria-pressed', s.mode !== 'SIMPLE');
-      $('simpleView').style.display = isSimple ? 'block' : 'none';
-      $('proView').style.display = isSimple ? 'none' : 'block';
-
-      if (isSimple) {
-        const b = s.buys[0], sl = s.sells[0];
-        $('sBuyPrice').value = b?.price || '';
-        $('sSellPrice').value = sl?.price || '';
-        $('sQty').value = b?.qty || '';
-        $('sSellQty').value = sl && sl.qty !== b.qty ? sl.qty : '';
-        $('sExch').value = b?.exch || 'NSE';
-        $('sBuyDate').value = b?.date || localDate();
-        $('sSellDate').value = sl?.date || exitDateOf(s);
-      } else {
-        const head = side => `<div class="leg-head"><span>Qty</span><span>Price ₹</span><span>${side} date</span><span>Exch</span><span></span></div>`;
-        $('buyLegsList').innerHTML = head('Buy') + s.buys.map(b => legRow('buys', b, s.buys.length > 1)).join('');
-        $('sellLegsList').innerHTML = s.sells.length
-          ? head('Sell') + s.sells.map(l => legRow('sells', l, true)).join('')
-          : `<div class="muted-note">No sells yet – still holding.</div>`;
-      }
+      const head = side => `<div class="leg-head"><span>Qty</span><span>Price ₹</span><span>${side} date</span><span>Exch</span><span></span></div>`;
+      $('buyLegsList').innerHTML = head('Buy') + s.buys.map(b => legRow('buys', b, s.buys.length > 1)).join('');
+      $('sellLegsList').innerHTML = s.sells.length
+        ? head('Sell') + s.sells.map(l => legRow('sells', l, true)).join('')
+        : `<div class="muted-note">No sells yet — still holding.</div>`;
     }
 
     function renderRateLabels() {
@@ -2752,7 +2661,7 @@ ${body}
     }
     function onLiveExchChange(exch) {
       const s = cur();
-      if (s && s.mode === 'SIMPLE') { s.buys.forEach(b => { b.exch = exch; }); s.sells.forEach(sl => { sl.exch = exch; }); save(); renderAll(); }
+      if (s && s.buys.length === 1 && s.sells.length <= 1) { s.buys.forEach(b => { b.exch = exch; }); s.sells.forEach(sl => { sl.exch = exch; }); save(); renderAll(); }
       if (s && s.symbol) fetchCurrentQuote(true);
     }
     const quoteKey = (sym, exch) => `${sym}.${exch === 'BSE' ? 'BO' : 'NS'}`;
@@ -2796,16 +2705,12 @@ ${body}
       const p = r2(q.price);
       if (target === 'cmp') { s.cmp = p; $('cmpInput').value = p; save(); renderLite(); toast(`CMP set to ₹${p.toFixed(2)}`); }
       else if (target === 'buy') {
-        if (s.mode === 'SIMPLE' || skillMode === 'BEGINNER') { $('sBuyPrice').value = p; syncFromSimple(); }
-        else if (s.buys.length) { s.buys[s.buys.length - 1].price = p; save(); renderAll(); }
+        if (s.buys.length) { s.buys[s.buys.length - 1].price = p; save(); renderAll(); }
         toast(`Buy price set to ₹${p.toFixed(2)}`);
       } else if (target === 'sell') {
-        if (s.mode === 'SIMPLE' || skillMode === 'BEGINNER') { $('sSellPrice').value = p; syncFromSimple(); }
-        else {
-          if (s.sells.length) s.sells[s.sells.length - 1].price = p;
-          else s.sells.push({ id: uid(), qty: calcMetrics(s).openQty || 1, price: p, exch, date: s.type === 'INTRADAY' ? intradayDate(s) : localDate() });
-          save(); renderAll();
-        }
+        if (s.sells.length) s.sells[s.sells.length - 1].price = p;
+        else s.sells.push({ id: uid(), qty: calcMetrics(s).openQty || 1, price: p, exch, date: s.type === 'INTRADAY' ? intradayDate(s) : localDate() });
+        save(); renderAll();
         toast(`Sell price set to ₹${p.toFixed(2)}`);
       }
     }
