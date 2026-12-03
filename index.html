@@ -307,6 +307,33 @@
     .toast.show { display: flex; }
     .toast button { background: transparent; border: 1px solid currentColor; color: inherit; border-radius: 6px; padding: 3px 9px; font-weight: 800; font-size: 12px; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    /* History Graphs & Import Wizard */
+    .h-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 760px) { .h-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .h-kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+    .h-kpi .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.3px; }
+    .h-kpi .val { font-size: 20px; font-weight: 900; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .h-charts { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 12px; margin-bottom: 14px; }
+    @media (max-width: 860px) { .h-charts { grid-template-columns: 1fr; } }
+    .h-chart-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .h-chart-card canvas { width: 100%; height: 220px; display: block; border-radius: 8px; }
+    .h-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+    .h-toolbar input, .h-toolbar select { background: var(--panel); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 7px 10px; font-size: 13px; }
+    .h-toolbar input { flex: 1; min-width: 170px; }
+    .h-table-wrap { background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow-x: auto; }
+    .h-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .h-table th, .h-table td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    .h-table th { font-size: 11px; text-transform: uppercase; color: var(--muted); background: var(--panel); }
+    .h-pager { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; font-size: 12px; color: var(--muted); }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.72); z-index: 250; display: none; align-items: center; justify-content: center; padding: 14px; }
+    .modal-backdrop.open { display: flex; }
+    .modal-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; width: 100%; max-width: 680px; max-height: 90vh; overflow-y: auto; padding: 18px; box-shadow: var(--shadow); }
+    .app-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+    .app-pill { background: var(--panel); border: 1px solid var(--border); color: var(--text); border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .app-pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .dropzone { border: 1.5px dashed var(--border); border-radius: 12px; padding: 20px; text-align: center; background: var(--panel); cursor: pointer; margin: 10px 0; transition: border-color .15s; }
+    .dropzone.drag { border-color: var(--accent); }
   </style>
 </head>
 <body class="beginner">
@@ -323,8 +350,10 @@
 
       <div class="nav-tabs" role="tablist" aria-label="Website sections">
         <button class="nav-tab active" id="tabCalc" onclick="switchPane('calc')" role="tab" aria-selected="true">Calculator</button>
+        <button class="nav-tab" id="tabHistory" onclick="switchPane('history')" role="tab" aria-selected="false">History &amp; Graphs</button>
         <button class="nav-tab" id="tabBrokers" onclick="switchPane('brokers')" role="tab" aria-selected="false">Brokers &amp; Taxes</button>
         <button class="nav-tab" id="tabGuide" onclick="switchPane('guide')" role="tab" aria-selected="false">User Guide</button>
+        <button class="nav-tab" id="tabGame" onclick="switchPane('game')" role="tab" aria-selected="false">Trading Game</button>
         <button class="nav-tab" id="tabAbout" onclick="switchPane('about')" role="tab" aria-selected="false">About</button>
       </div>
 
@@ -337,6 +366,7 @@
           <span class="net-dot"></span><span id="liveToggleLbl">Live</span>
         </button>
         <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" aria-label="Switch light or dark theme">☀</button>
+        <button class="mini-btn" id="authBtn" onclick="openAuthModal()" title="Optional cloud sync across devices">Sign In</button>
       </div>
     </nav>
   </header>
@@ -549,7 +579,7 @@
               <div class="tool-row">
                 <button class="mini-btn" onclick="exportExcel()">Excel report</button>
                 <button class="mini-btn" onclick="exportCsv()">CSV</button>
-                <button class="mini-btn" onclick="document.getElementById('importCsvFile').click()">Import CSV</button>
+                <button class="mini-btn" onclick="openImportWizard()">Import CSV</button>
                 <button class="mini-btn expert-only" onclick="exportJson()">Backup (JSON)</button>
                 <button class="mini-btn expert-only" onclick="document.getElementById('importFile').click()">Import backup</button>
                 <button class="del-btn" onclick="resetAll()">Reset all</button>
@@ -717,6 +747,110 @@
       </div>
     </section>
 
+    <!-- ==================== PANE 2.7: TRADING GAME (JEB-BACHAO ARENA) ==================== -->
+    <section id="paneGame" class="view-pane">
+      <div class="hero">
+        <div>
+          <h1>JebBachao Arena — Practice With Real Market Candles</h1>
+          <p>Trade ₹1,00,000 virtual cash on real <strong>NIFTY 50, BANK NIFTY, SENSEX</strong>, or any NSE/BSE stock—with real Indian brokerage, STT, DP &amp; 18% GST deducted.</p>
+        </div>
+        <div class="hero-badges">
+          <span class="h-badge" id="gSourceBadge">Loading market feed…</span>
+          <span class="h-badge" id="gWalletBadge" style="color:var(--green); border-color:rgba(16,185,129,0.4);">Pocket: ₹1,00,000</span>
+        </div>
+      </div>
+
+      <div class="workspace">
+        <div class="card">
+          <div class="step-head">
+            <span class="step-title">1. Pick or Search Stock / Index</span>
+            <button class="mini-btn" type="button" onclick="resetGameSession()">↻ Reset ₹1L</button>
+          </div>
+          <div class="stock-wrap" style="margin-bottom:10px;">
+            <input id="gSearchInput" maxlength="24" autocomplete="off" placeholder="Search any stock or index (e.g. INFY, HAL, NIFTY)…" onkeydown="if(event.key==='Enter'){event.preventDefault();searchGameStock();}" />
+            <button class="search-btn" type="button" onclick="searchGameStock()" title="Search &amp; load real candles">🔍</button>
+            <div class="search-drop" id="gSearchDrop"></div>
+          </div>
+
+          <div class="grid-2" style="grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));">
+            <div class="field">
+              <label for="gInstSel">Quick Pick</label>
+              <select id="gInstSel" onchange="loadGameChartData(this.value, this.options[this.selectedIndex].text)">
+                <option value="^NSEI">NIFTY 50</option>
+                <option value="^NSEBANK">BANK NIFTY</option>
+                <option value="^BSESN">SENSEX</option>
+                <option value="RELIANCE.NS">RELIANCE</option>
+                <option value="TATASTEEL.NS">TATASTEEL</option>
+                <option value="ZOMATO.NS">ZOMATO</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="gBrokerSel">Trading App</label>
+              <select id="gBrokerSel">
+                <option value="INDMONEY">INDmoney</option>
+                <option value="ZERODHA">Zerodha</option>
+                <option value="GROWW">Groww</option>
+                <option value="DHAN">Dhan</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="gSegSel">Segment</label>
+              <select id="gSegSel">
+                <option value="INTRADAY">Intraday</option>
+                <option value="DELIVERY">Delivery</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="gQtySel">Order Qty</label>
+              <select id="gQtySel">
+                <option value="10">10 qty</option>
+                <option value="25">25 qty</option>
+                <option value="50" selected>50 qty</option>
+                <option value="100">100 qty</option>
+                <option value="250">250 qty</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="live-box" style="margin-bottom:10px;">
+            <div class="live-top">
+              <div class="live-meta"><strong id="gSymTitle">NIFTY 50</strong> · Price: <strong id="gLivePrice" style="font-size:16px;">—</strong> <span id="gMtmText" style="font-weight:700;"></span></div>
+              <div class="live-meta" id="gPosText">Holding: 0 qty · Fees: ₹0</div>
+            </div>
+            <canvas id="gChartCanvas" style="width:100%; height:190px; display:block; border-radius:10px; background:var(--card); border:1px solid var(--border);"></canvas>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:10px;">
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="excel-btn" style="background:var(--green); color:#06110e; padding:8px 14px;" onclick="gameBuy()">Buy</button>
+                <button type="button" class="excel-btn" style="background:var(--red); color:#fff; padding:8px 14px;" onclick="gameSell()">Sell All</button>
+                <button type="button" class="mini-btn" onclick="gameNextCandle()">Next Candle ⏭</button>
+                <button type="button" class="mini-btn" id="gAutoBtn" onclick="toggleGameAuto()">▶ Auto-Play</button>
+              </div>
+              <span class="muted-note" id="gCandleProg">Candle 0 / 0</span>
+            </div>
+          </div>
+
+          <div class="witty-badge" id="gNarrator" style="display:block; margin-bottom:0;">👋 Pick an Index or Stock above, tap Buy, and see if your pocket survives Indian taxes!</div>
+        </div>
+
+        <!-- Game Scorecard + Branded Chai-Pani QR Card -->
+        <aside class="card">
+          <div class="step-head">
+            <span class="step-title">Session Scorecard</span>
+            <span class="step-hint" id="gRankBadge">Rookie</span>
+          </div>
+          <div class="fee-row"><span>Realized Net P&amp;L</span><span id="gRealNet">₹0.00</span></div>
+          <div class="fee-row"><span>Total Fees Paid</span><span id="gTotalFees">₹0.00</span></div>
+          <div class="fee-row"><span>Trades Closed</span><span id="gTradesCount">0 (0W / 0L)</span></div>
+
+          <div style="margin-top:14px; padding-top:14px; border-top:1px dashed var(--border); text-align:center;">
+            <div style="font-size:13px; font-weight:800; margin-bottom:4px;">Lost virtual ₹ instead of real ₹? ☕</div>
+            <p class="muted-note" style="margin:0 0 10px;">Buy Suvra a Cutting Chai — way cheaper than one real DP charge.</p>
+            <img src="assets/jebmekitna-upi-qr.png" alt="JebMeKitna Chai-Pani UPI QR — Suvra Sandeep Dwibedy" style="width:100%; max-width:240px; border-radius:14px; border:1px solid var(--border); display:block; margin:0 auto;" />
+          </div>
+        </aside>
+      </div>
+    </section>
+
     <!-- ==================== PANE 3: DETAILED ABOUT PAGE ==================== -->
     <section id="paneAbout" class="view-pane">
       <div class="hero">
@@ -750,7 +884,7 @@
         </div>
         <h2 style="margin:0 0 8px; font-size:17px;">Hi, I’m Suvra Sandeep</h2>
         <p style="margin:0 0 8px; font-size:13.5px; color:var(--muted);">
-          Full disclosure (breaking the 4th wall here): there is no "quant research team," no VC funding, and definitely no ₹9,999 weekend options webinar hiding behind a popup. It’s just me—a retail trader who got tired of doing mental tax math at 3:30 PM and decided to build a fast, honest calculator that works on both my laptop and my phone.
+          Full disclosure: there is no "quant research team," no VC funding, and definitely no ₹9,999 weekend options webinar hiding behind a popup. It’s just me—a retail trader who got tired of doing mental tax math at 3:30 PM and decided to build a fast, honest calculator that works on both my laptop and my phone.
         </p>
         <p style="margin:0; font-size:13px; color:var(--muted);">
           Everything here runs locally in your browser. Even if you’re reading this on a patchy train network in Offline mode, your trades stay yours.
@@ -795,6 +929,116 @@
           <p style="margin-bottom:0;"><strong>Why does a green trade sometimes show red here?</strong><br/>Because your broker’s P&amp;L screen ignores taxes and DP charges until settlement. JebMeKitna shows the post-charge reality immediately.</p>
         </div>
       </details>
+
+      <div class="acronym-box" style="margin-top:16px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px;">
+        <div style="max-width:520px;">
+          <div class="step-head" style="margin-bottom:4px;"><span class="step-title">Support JebMeKitna</span></div>
+          <h3 style="margin:0 0 6px; font-size:16px;">Buy Suvra a Cutting Chai ☕</h3>
+          <p style="margin:0; font-size:13px; color:var(--muted);">JebMeKitna is 100% free, zero-ads, and zero-login. If it saved you from celebrating a fake green trade or from one bad scalp, feel free to drop ₹10–₹50 chai-pani via UPI.</p>
+        </div>
+        <img src="assets/jebmekitna-upi-qr.png" alt="JebMeKitna Chai-Pani UPI QR" style="width:170px; border-radius:12px; border:1px solid var(--border);" />
+      </div>
+
+      <div class="acronym-box" id="feedbackBox" style="margin-top:14px;">
+        <div class="step-head" style="margin-bottom:6px;">
+          <span class="step-title">Send Feedback to the Builder</span>
+          <span class="step-hint">Goes straight to Suvra’s dashboard</span>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+          <select id="fbCat" style="background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:7px 10px;font-size:13px;">
+            <option value="Feature Idea">Feature Idea</option>
+            <option value="Wrong Broker Fee">Wrong Broker Fee</option>
+            <option value="Bug">Bug</option>
+            <option value="Just Saying Hi">Just Saying Hi</option>
+          </select>
+          <select id="fbMood" style="background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:7px 10px;font-size:13px;">
+            <option value="😄">😄 Loving it</option>
+            <option value="🤔">🤔 Confused / Question</option>
+            <option value="😤">😤 Found an issue</option>
+            <option value="🔥">🔥 Feature request</option>
+          </select>
+        </div>
+        <textarea id="fbMsg" rows="3" maxlength="1500" placeholder="Spot a wrong tax rate, a UI glitch, or have an idea? Tell me here..." style="width:100%;background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px;font-family:inherit;font-size:13px;resize:vertical;"></textarea>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; gap:8px;">
+          <span class="muted-note" id="fbStatus">Guest-friendly · No login needed</span>
+          <button class="excel-btn" id="fbSubmitBtn" onclick="submitFeedback()">Send Feedback</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PANE: HISTORY & VISUAL GRAPHS ==================== -->
+    <section id="paneHistory" class="view-pane">
+      <div class="hero">
+        <div>
+          <h1>Portfolio History &amp; Real Net Graphs</h1>
+          <p>See how much gross profit survived taxes &amp; charges, inspect every fee bucket, or import CSVs from your trading app.</p>
+        </div>
+        <button class="excel-btn" onclick="openImportWizard()">+ Import from Trading App</button>
+      </div>
+
+      <div class="h-kpis">
+        <div class="h-kpi"><div class="lbl">Real Net P&amp;L</div><div class="val" id="hKpiNet">₹0</div></div>
+        <div class="h-kpi"><div class="lbl">Gross P&amp;L</div><div class="val" id="hKpiGross">₹0</div></div>
+        <div class="h-kpi"><div class="lbl">Total Fees &amp; Tax</div><div class="val neg" id="hKpiFees">₹0</div></div>
+        <div class="h-kpi"><div class="lbl">Win Rate / Trades</div><div class="val" id="hKpiWin">0% (0)</div></div>
+      </div>
+
+      <div class="h-charts">
+        <div class="h-chart-card">
+          <div class="step-head" style="margin-bottom:8px;">
+            <span class="step-title">Cumulative Gross vs. Real Net P&amp;L</span>
+            <span class="step-hint">Dashed = Gross · Solid = Net</span>
+          </div>
+          <canvas id="hCurveCanvas"></canvas>
+        </div>
+        <div class="h-chart-card">
+          <div class="step-head" style="margin-bottom:8px;">
+            <span class="step-title">Where Your Money Went</span>
+            <span class="step-hint">Fees &amp; Taxes Breakdown</span>
+          </div>
+          <canvas id="hFeeCanvas"></canvas>
+        </div>
+      </div>
+
+      <div class="h-toolbar">
+        <input id="hSearch" placeholder="Search stock symbol (e.g. RELIANCE, NIFTY)..." oninput="hPage=1;renderHistoryTab()" />
+        <select id="hPeriod" onchange="hPage=1;renderHistoryTab()">
+          <option value="ALL">All Time</option>
+          <option value="1D">Today</option>
+          <option value="1W">Last 7 Days</option>
+          <option value="1M">Last 30 Days</option>
+          <option value="1Y">Last 1 Year</option>
+        </select>
+        <select id="hStatus" onchange="hPage=1;renderHistoryTab()">
+          <option value="ALL">All Status</option>
+          <option value="CLOSED">Closed Only</option>
+          <option value="OPEN">Open Only</option>
+        </select>
+        <select id="hSeg" onchange="hPage=1;renderHistoryTab()">
+          <option value="ALL">All Segments</option>
+          <option value="INTRADAY">Intraday</option>
+          <option value="DELIVERY">Delivery</option>
+        </select>
+      </div>
+
+      <div class="h-table-wrap">
+        <table class="h-table">
+          <thead>
+            <tr>
+              <th>Date</th><th>Stock</th><th>Type</th><th>Status</th><th>Qty</th>
+              <th>Avg Buy</th><th>Exit / CMP</th><th>Fees</th><th>Real Net</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="hTableBody"></tbody>
+        </table>
+        <div class="h-pager">
+          <span id="hPageInfo">Showing 0 trades</span>
+          <div style="display:flex; gap:6px;">
+            <button class="mini-btn" id="hPrevBtn" onclick="hPageStep(-1)">← Prev</button>
+            <button class="mini-btn" id="hNextBtn" onclick="hPageStep(1)">Next →</button>
+          </div>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -802,11 +1046,88 @@
     <span><strong>JebMeKitna</strong> · Stop celebrating gross profit. Ask JebMeKitna first.</span>
     <div class="footer-links">
       <button onclick="switchPane('calc')">Calculator</button>
+      <button onclick="switchPane('history')">History &amp; Graphs</button>
       <button onclick="switchPane('brokers')">Brokers &amp; Taxes</button>
       <button onclick="switchPane('guide')">User Guide</button>
-      <button onclick="switchPane('about')">About &amp; FAQ</button>
+      <button onclick="switchPane('game')">Trading Game</button>
+      <button onclick="switchPane('about')">About &amp; Chai Tip</button>
     </div>
   </footer>
+
+  <!-- Easy Multi-App Import Wizard Modal -->
+  <div class="modal-backdrop" id="importModal" role="dialog" aria-modal="true" aria-labelledby="importModalTitle" onclick="if(event.target===this)closeImportWizard()">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <h2 id="importModalTitle" style="margin:0; font-size:17px;">Import Trades from Your Trading App</h2>
+        <button class="mini-btn" onclick="closeImportWizard()">✕ Close</button>
+      </div>
+      <p class="muted-note" style="margin:4px 0 8px;">100% client-side. Duplicates are automatically skipped using order fingerprints.</p>
+
+      <div class="app-pills" id="wizAppPills">
+        <button class="app-pill active" data-app="ZERODHA" onclick="selectWizardApp('ZERODHA')">Zerodha</button>
+        <button class="app-pill" data-app="GROWW" onclick="selectWizardApp('GROWW')">Groww</button>
+        <button class="app-pill" data-app="INDMONEY" onclick="selectWizardApp('INDMONEY')">INDmoney</button>
+        <button class="app-pill" data-app="DHAN" onclick="selectWizardApp('DHAN')">Dhan</button>
+        <button class="app-pill" data-app="ANGELONE" onclick="selectWizardApp('ANGELONE')">Angel One</button>
+        <button class="app-pill" data-app="UPSTOX" onclick="selectWizardApp('UPSTOX')">Upstox</button>
+        <button class="app-pill" data-app="JEBMEKITNA" onclick="selectWizardApp('JEBMEKITNA')">JebMeKitna CSV</button>
+      </div>
+
+      <div class="panel" id="wizAppHint" style="padding:10px 12px; border-radius:10px; background:var(--panel); border:1px solid var(--border); font-size:12.5px;"></div>
+
+      <div class="dropzone" id="wizDropzone" onclick="document.getElementById('wizCsvInput').click()"
+           ondragover="event.preventDefault();this.classList.add('drag')"
+           ondragleave="this.classList.remove('drag')"
+           ondrop="event.preventDefault();this.classList.remove('drag');if(event.dataTransfer.files[0])handleWizardFile(event.dataTransfer.files[0])">
+        <div style="font-weight:800; font-size:13.5px;">Drop your tradebook CSV here, or click to browse</div>
+        <div class="muted-note" id="wizFileName">Supports .csv exports from Indian brokers &amp; JebMeKitna</div>
+        <input type="file" id="wizCsvInput" accept=".csv,text/csv" style="display:none;" onchange="if(this.files[0])handleWizardFile(this.files[0]);this.value='';" />
+      </div>
+
+      <div id="wizPreviewWrap" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:6px;">
+          <strong style="font-size:13px;" id="wizSummary">0 trades ready</strong>
+          <button class="excel-btn" id="wizConfirmBtn" onclick="confirmWizardImport()">Append to Portfolio</button>
+        </div>
+        <div class="h-table-wrap" style="max-height:220px; overflow:auto;">
+          <table class="h-table">
+            <thead><tr><th>Stock</th><th>Type</th><th>Buy Date</th><th>Buy Qty</th><th>Avg Buy</th><th>Sell Qty</th></tr></thead>
+            <tbody id="wizPreviewBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Optional Sign-In & Cloud Sync Modal -->
+  <div class="modal-backdrop" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle" onclick="if(event.target===this)closeAuthModal()">
+    <div class="modal-card" style="max-width:440px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+        <h2 id="authModalTitle" style="margin:0; font-size:17px;">Cloud Sync (Optional)</h2>
+        <button class="mini-btn" onclick="closeAuthModal()">✕ Close</button>
+      </div>
+      <div id="authLoggedOutView">
+        <p class="muted-note" style="margin:0 0 12px;">JebMeKitna works 100% as a guest. Sign in only if you want your trades synced across phone &amp; laptop.</p>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button class="excel-btn" onclick="signInWithGoogle()">Continue with Google</button>
+          <div style="display:flex; gap:6px;">
+            <input id="authEmailIn" type="email" placeholder="Or enter email for Magic Link..." style="flex:1;background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px 10px;font-size:13px;" />
+            <button class="mini-btn" onclick="sendAuthMagicLink()">Send Link</button>
+          </div>
+        </div>
+        <p class="muted-note" id="authMsg" style="margin:10px 0 0;"></p>
+      </div>
+      <div id="authLoggedInView" style="display:none;">
+        <p style="margin:0 0 8px; font-size:13.5px;">Signed in as <strong id="authUserEmail"></strong></p>
+        <p class="muted-note" id="cloudSyncLbl" style="margin:0 0 12px;">Cloud sync active.</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="excel-btn" onclick="syncWithCloud(true)">↻ Sync Now</button>
+          <button class="mini-btn" onclick="signOutCloud()">Sign Out</button>
+          <button class="del-btn" onclick="deleteMyCloudData()">Delete Cloud Copy</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite">
     <span id="toastMsg"></span>
@@ -898,7 +1219,7 @@
 
     /* ================= Pane Navigation ================= */
     function switchPane(name) {
-      const map = { calc: ['paneCalc', 'tabCalc'], brokers: ['paneBrokers', 'tabBrokers'], guide: ['paneGuide', 'tabGuide'], about: ['paneAbout', 'tabAbout'] };
+      const map = { calc: ['paneCalc', 'tabCalc'], history: ['paneHistory', 'tabHistory'], brokers: ['paneBrokers', 'tabBrokers'], guide: ['paneGuide', 'tabGuide'], game: ['paneGame', 'tabGame'], about: ['paneAbout', 'tabAbout'] };
       Object.entries(map).forEach(([k, [pId, tId]]) => {
         const on = k === name;
         $(pId).classList.toggle('active', on);
@@ -906,7 +1227,9 @@
         $(tId).setAttribute('aria-selected', String(on));
       });
       document.body.classList.toggle('non-calc', name !== 'calc');
+      if (name === 'history') renderHistoryTab();
       if (name === 'brokers') renderBrokerTable();
+      if (name === 'game') initGameTab();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
     function renderBrokerTable() {
@@ -1159,7 +1482,7 @@
     }
 
     let stocks = [], rates = { ...DEFAULT_RATES }, range = 'today', theme = 'dark', activeId = null;
-    let liveMode = true, customProxy = '', activeBroker = 'INDMONEY', skillMode = 'BEGINNER';
+    let liveMode = true, customProxy = '', activeBroker = 'INDMONEY', skillMode = 'BEGINNER', deletedIds = [];
 
     function loadState() {
       if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) theme = 'light';
@@ -1187,6 +1510,7 @@
         if (typeof data.customProxy === 'string') customProxy = data.customProxy.trim();
         if (typeof data.activeBroker === 'string' && (BROKER_PRESETS[data.activeBroker] || data.activeBroker === 'CUSTOM')) activeBroker = data.activeBroker;
         if (data.skillMode === 'EXPERT') skillMode = 'EXPERT';
+        if (Array.isArray(data.deletedIds)) deletedIds = data.deletedIds.slice(-300);
         if (Number(data.activeId)) activeId = Number(data.activeId);
       }
       if (!stocks.length) stocks = [newTrade()];
@@ -1195,10 +1519,11 @@
     let saveWarned = false;
     function save() {
       try {
-        localStorage.setItem(KEY, JSON.stringify({ v: 2, stocks, rates, range, theme, activeId, liveMode, customProxy, activeBroker, skillMode }));
+        localStorage.setItem(KEY, JSON.stringify({ v: 2, stocks, rates, range, theme, activeId, liveMode, customProxy, activeBroker, skillMode, deletedIds }));
       } catch (e) {
         if (!saveWarned) { saveWarned = true; toast('Could not save in this browser – use Backup (JSON) to keep your data.'); }
       }
+      if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
     }
 
     /* ================= Undo / toast ================= */
@@ -2384,6 +2709,770 @@ ${body}
       }
     }
 
+    /* ================= JebBachao Trading Game (Real Candles + 3,600 Witty Comments) ================= */
+    const G_OPEN = [
+      'Dalal Street Desk:', 'Live pocket check:', 'Contract note preview:', 'Broker just smiled:',
+      'Plot twist:', 'Reality check:', '3:15 PM alert:', 'Risk manager says:',
+      'SEBI & GST combined:', 'Friendly reminder:', 'Order book whisper:', 'Market pulse:'
+    ];
+    const G_MID = {
+      win: [
+        'you actually beat the round-trip fees!', 'even 18% GST couldn’t stop that green!',
+        'your pocket is heavier than a DP charge.', 'clean exit—zero fake gross hype.',
+        'you kept real cash after STT & brokerage!', 'biriyani upgrade officially unlocked.',
+        'that trade cleared breakeven like a champ.', 'patience paid the brokerage bill and still left profit.',
+        'rare sight: net profit looking as good as gross.', 'your virtual wallet just did a happy dance.'
+      ],
+      loss: [
+        'taxes & fees just took a bite out of that trade.', 'you sponsored the exchange electricity bill again.',
+        'tiny scalps + round-trip fees = classic trap.', 'ouch—paper money hurts less than real cash though.',
+        'your broker earned ₹20 while you earned character.', 'gross looked hopeful, net said nope.',
+        'that candle dipped faster than your stop-loss.', 'lesson learned for ₹0 real rupees!',
+        'time to step back and let the next candle settle.', 'at least STCG tax is ₹0 on a loss!'
+      ],
+      hold: [
+        'diamond hands or coping? Time will tell.', 'watching the tick like it owes you chai.',
+        'remember: unrealized gains aren’t in your pocket yet.', 'check your breakeven before smashing Sell.',
+        'holding steady—don’t forget exit fees!', 'the market is thinking… mostly about taking fees.',
+        'another candle, another test of patience.', 'stay calm, ignore imaginary social-media targets.',
+        'your pocket is waiting for the final exit.', 'bold move—let’s see what the next candle brings.'
+      ]
+    };
+    const G_CLOSE = [
+      '(PS: real trading has emotions too!)', '(Tip: wider targets shrink fee %)',
+      '(Your pocket appreciates the discipline.)', '(Zero real rupees harmed in this round.)',
+      '(Still cheaper than one real DP charge!)', '(Keep testing—that’s why this arena exists.)',
+      '(Even the dev’s coffee fund is cheering.)', '(Remember: net > gross, always.)',
+      '(Ask JebMeKitna before celebrating!)', '(Next candle awaits.)'
+    ];
+    const gDeckPos = { win: Math.floor(Math.random() * 1200), loss: Math.floor(Math.random() * 1200), hold: Math.floor(Math.random() * 1200) };
+    function nextGameComment(mood, prefix = '') {
+      const idx = gDeckPos[mood] % 1200;
+      gDeckPos[mood] = (gDeckPos[mood] + 377) % 1200; // coprime to 1200 -> visits all 1,200 before repeating
+      const o = G_OPEN[idx % 12], m = G_MID[mood][Math.floor(idx / 12) % 10], c = G_CLOSE[Math.floor(idx / 120) % 10];
+      const line = `${o} ${m} ${c}`;
+      return prefix ? `${prefix} — ${line}` : line;
+    }
+
+    let gInited = false, gTicker = '^NSEI', gTitle = 'NIFTY 50', gAllCandles = [], gVisCount = 0;
+    let gCash = 100000, gQty = 0, gAvg = 0, gFeesPaid = 0, gRealNet = 0, gWins = 0, gLosses = 0, gAuto = null, gEntryDate = '';
+
+    function synthCandles(base = 24000) {
+      const arr = []; let p = base;
+      for (let i = 0; i < 80; i++) {
+        const o = p, step = base * 0.0022;
+        const c = Math.max(10, Math.round((o + (Math.random() - 0.48) * step * 2) * 20) / 20);
+        arr.push({ o, h: Math.max(o, c) + Math.random() * step, l: Math.min(o, c) - Math.random() * step, c });
+        p = c;
+      }
+      return arr;
+    }
+
+    function initGameTab() {
+      if (!gInited) {
+        gInited = true;
+        loadGameChartData($('gInstSel').value, $('gInstSel').options[$('gInstSel').selectedIndex].text);
+        window.addEventListener('resize', () => { if ($('paneGame').classList.contains('active')) drawGameCandles(); });
+      } else drawGameCandles();
+    }
+
+    async function searchGameStock() {
+      const q = ($('gSearchInput').value || '').trim();
+      const drop = $('gSearchDrop');
+      if (!q) { toast('Type a stock or index name first.'); return; }
+      if (!liveMode) {
+        const sym = cleanSym(q);
+        loadGameChartData(`${sym}.NS`, sym);
+        return;
+      }
+      drop.innerHTML = '<div class="search-msg">Searching stocks &amp; indices…</div>';
+      drop.classList.add('open');
+      try {
+        const data = await fetchViaProxy(`https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=10&newsCount=0`);
+        const list = (data?.quotes || []).filter(x => x.symbol && (x.symbol.endsWith('.NS') || x.symbol.endsWith('.BO') || x.quoteType === 'INDEX')).slice(0, 8);
+        if (!list.length) { drop.innerHTML = `<div class="search-msg">No match for “${esc(q)}”.</div>`; return; }
+        drop.innerHTML = list.map(item => {
+          const sym = item.symbol;
+          const badge = sym.endsWith('.BO') ? 'BSE' : sym.endsWith('.NS') ? 'NSE' : 'INDEX';
+          const label = sym.replace(/\.(NS|BO)$/, '');
+          return `<button type="button" class="search-item" onclick="pickGameSearch('${esc(sym)}','${esc(label)}')">
+            <span><span class="search-sym">${esc(label)}</span> <span class="search-name">${esc(item.shortname || '')}</span></span>
+            <span class="exch-badge">${badge}</span>
+          </button>`;
+        }).join('');
+      } catch (e) {
+        drop.innerHTML = '<div class="search-msg">Live search unavailable — loading offline sim for symbol.</div>';
+        setTimeout(() => { drop.classList.remove('open'); loadGameChartData(`${cleanSym(q)}.NS`, cleanSym(q)); }, 900);
+      }
+    }
+    function pickGameSearch(ticker, label) {
+      $('gSearchDrop').classList.remove('open');
+      loadGameChartData(ticker, label);
+    }
+
+    async function loadGameChartData(ticker, label) {
+      if (gAuto) toggleGameAuto();
+      gTicker = ticker; gTitle = label || ticker; gQty = 0; gAvg = 0;
+      set('gSymTitle', gTitle);
+      set('gSourceBadge', liveMode ? 'Fetching real candles…' : 'Offline Sim');
+      let loaded = [];
+      if (liveMode) {
+        try {
+          const data = await fetchViaProxy(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=5m&range=5d`);
+          const res = data?.chart?.result?.[0];
+          const q = res?.indicators?.quote?.[0];
+          if (q && Array.isArray(q.close)) {
+            for (let i = 0; i < q.close.length; i++) {
+              if (q.open[i] > 0 && q.high[i] > 0 && q.low[i] > 0 && q.close[i] > 0) {
+                loaded.push({ o: q.open[i], h: q.high[i], l: q.low[i], c: q.close[i] });
+              }
+            }
+          }
+        } catch (e) {}
+      }
+      if (loaded.length >= 25) {
+        gAllCandles = loaded.slice(-120);
+        set('gSourceBadge', 'Live 5m Replay');
+      } else {
+        const base = ticker === '^NSEI' ? 24180 : ticker === '^NSEBANK' ? 52140 : ticker === '^BSESN' ? 79850 : 1250;
+        gAllCandles = synthCandles(base);
+        set('gSourceBadge', 'Offline Sim');
+      }
+      gVisCount = Math.min(28, gAllCandles.length);
+      updateGameScreen(`Loaded ${gTitle}. Place your trade or step forward!`);
+    }
+
+    function drawGameCandles() {
+      const cvs = $('gChartCanvas'); if (!cvs || !gAllCandles.length) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = cvs.getBoundingClientRect();
+      const w = Math.max(280, Math.round(rect.width || 520)), h = 190;
+      if (cvs.width !== w * dpr || cvs.height !== h * dpr) { cvs.width = w * dpr; cvs.height = h * dpr; }
+      const ctx = cvs.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      const slice = gAllCandles.slice(Math.max(0, gVisCount - 32), gVisCount);
+      const min = Math.min(...slice.map(x => x.l)), max = Math.max(...slice.map(x => x.h)), span = (max - min) || 1;
+      const yOf = v => h - 14 - ((v - min) / span) * (h - 28);
+      const stepX = (w - 24) / slice.length, bw = Math.max(3, Math.min(10, stepX * 0.6));
+
+      slice.forEach((k, i) => {
+        const x = 12 + i * stepX + stepX / 2, up = k.c >= k.o;
+        ctx.strokeStyle = up ? '#10b981' : '#ef4444';
+        ctx.fillStyle = up ? '#10b981' : '#ef4444';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(x, yOf(k.h)); ctx.lineTo(x, yOf(k.l)); ctx.stroke();
+        const top = Math.min(yOf(k.o), yOf(k.c)), bh = Math.max(2.5, Math.abs(yOf(k.o) - yOf(k.c)));
+        ctx.fillRect(x - bw / 2, top, bw, bh);
+      });
+      if (gQty > 0) {
+        const ay = yOf(gAvg);
+        ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(8, ay); ctx.lineTo(w - 8, ay); ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function gameBrokerRates() {
+      const id = $('gBrokerSel').value;
+      return { ...DEFAULT_RATES, ...(BROKER_PRESETS[id] || {}) };
+    }
+
+    function updateGameScreen(msg) {
+      if (!gAllCandles.length) return;
+      const p = gAllCandles[gVisCount - 1].c;
+      set('gLivePrice', money(p));
+      const mtm = gQty > 0 ? (p - gAvg) * gQty : 0;
+      const mtmEl = $('gMtmText');
+      mtmEl.textContent = gQty > 0 ? `(MTM ${sgn(mtm)})` : '';
+      mtmEl.className = gQty > 0 ? cls(mtm) : '';
+      set('gPosText', `Holding: ${qtyFmt(gQty)} qty${gQty ? ` @ ${money(gAvg)}` : ''} · Fees: ${money(gFeesPaid)}`);
+      set('gWalletBadge', `Pocket: ${money(gCash, 0)}`);
+      set('gCandleProg', `Candle ${gVisCount} / ${gAllCandles.length}`);
+      set('gRealNet', sgn(gRealNet)); $('gRealNet').className = cls(gRealNet);
+      set('gTotalFees', '−' + money(gFeesPaid));
+      set('gTradesCount', `${gWins + gLosses} (${gWins}W / ${gLosses}L)`);
+      const rank = gRealNet >= 2000 ? 'Dalal Street Shark' : gRealNet > 0 ? 'Smart Scalper' : gLosses > gWins ? 'Broker’s Favorite' : 'Rookie';
+      set('gRankBadge', rank);
+      if (msg) {
+        const nar = $('gNarrator');
+        nar.textContent = msg;
+        nar.className = 'witty-badge ' + (gRealNet > 0 && gQty === 0 ? 'pos' : gRealNet < 0 && gQty === 0 ? 'neg' : '');
+      }
+      drawGameCandles();
+    }
+
+    function gameNextCandle() {
+      if (gVisCount < gAllCandles.length) {
+        gVisCount++;
+        updateGameScreen(nextGameComment('hold'));
+      } else {
+        if (gAuto) toggleGameAuto();
+        updateGameScreen(`🏁 End of replay! Final Net: ${sgn(gRealNet)} | Fees Paid: ${money(gFeesPaid)}. Tap Reset or pick another stock!`);
+      }
+    }
+    function toggleGameAuto() {
+      if (gAuto) { clearInterval(gAuto); gAuto = null; set('gAutoBtn', '▶ Auto-Play'); return; }
+      set('gAutoBtn', '⏸ Pause');
+      gAuto = setInterval(gameNextCandle, 1100);
+    }
+    function gameBuy() {
+      const p = gAllCandles[gVisCount - 1].c, qty = Number($('gQtySel').value) || 50;
+      const seg = $('gSegSel').value, R = gameBrokerRates(), dt = localDate();
+      const buyLeg = [{ qty, price: p, exch: 'NSE', date: dt }];
+      const fee = computeFees(buyLeg, [], seg, R).total;
+      if (gCash < qty * p + fee) { toast('Not enough virtual cash in pocket!'); return; }
+      gAvg = (gAvg * gQty + qty * p) / (gQty + qty);
+      gQty += qty; gCash -= (qty * p + fee); gFeesPaid += fee; gEntryDate = dt;
+      updateGameScreen(nextGameComment('hold', `Bought ${qty} @ ${money(p)} (entry fee ${money(fee)})`));
+    }
+    function gameSell() {
+      if (gQty <= 0) { toast('You have 0 shares to sell — tap Buy first!'); return; }
+      const p = gAllCandles[gVisCount - 1].c, seg = $('gSegSel').value, R = gameBrokerRates();
+      const sellDate = seg === 'DELIVERY' ? '2099-01-01' : (gEntryDate || localDate());
+      const buyLeg = [{ qty: gQty, price: gAvg, exch: 'NSE', date: gEntryDate || localDate() }];
+      const sellLeg = [{ qty: gQty, price: p, exch: 'NSE', date: sellDate }];
+      const exitFee = computeFees(buyLeg, sellLeg, seg, R).total - computeFees(buyLeg, [], seg, R).total;
+      const entryFeeApprox = computeFees(buyLeg, [], seg, R).total;
+      const roundNet = (p - gAvg) * gQty - exitFee - entryFeeApprox;
+      gCash += gQty * p - exitFee; gFeesPaid += exitFee; gRealNet += roundNet;
+      if (roundNet >= 0) gWins++; else gLosses++;
+      const msg = nextGameComment(roundNet >= 0 ? 'win' : 'loss', `Sold ${gQty} @ ${money(p)} · Net ${sgn(roundNet)}`);
+      gQty = 0; gAvg = 0;
+      updateGameScreen(msg);
+    }
+    function resetGameSession() {
+      if (gAuto) toggleGameAuto();
+      gCash = 100000; gQty = 0; gAvg = 0; gFeesPaid = 0; gRealNet = 0; gWins = 0; gLosses = 0;
+      gVisCount = Math.min(28, gAllCandles.length);
+      updateGameScreen('🔄 Fresh ₹1,00,000 pocket! Let’s see how you trade this time.');
+    }
+    document.addEventListener('click', e => { if (!e.target.closest('#paneGame .stock-wrap')) $('gSearchDrop').classList.remove('open'); });
+
+    /* ================= Part 2: History Graphs & Multi-App Import Wizard ================= */
+    const metricsCache = new Map();
+    function getCachedMetrics(s) {
+      const sig = JSON.stringify([s.symbol, s.type, s.cmp, s.buys, s.sells, activeBroker, rates]);
+      const hit = metricsCache.get(s.id);
+      if (hit && hit.sig === sig) return hit.m;
+      const m = calcMetrics(s, rates);
+      metricsCache.set(s.id, { sig, m });
+      return m;
+    }
+
+    let hPage = 1;
+    const H_PAGE_SIZE = 50;
+
+    function hCutoffDate(period) {
+      const d = new Date();
+      if (period === '1D') return localDate(d);
+      if (period === '1W') d.setDate(d.getDate() - 6);
+      else if (period === '1M') d.setDate(d.getDate() - 29);
+      else if (period === '1Y') d.setDate(d.getDate() - 364);
+      else return '';
+      return localDate(d);
+    }
+
+    function hFilteredRows() {
+      const q = ($('hSearch').value || '').trim().toUpperCase();
+      const period = $('hPeriod').value;
+      const stFilter = $('hStatus').value;
+      const segFilter = $('hSeg').value;
+      const cutoff = hCutoffDate(period);
+      return stocks.map(s => {
+        const m = getCachedMetrics(s);
+        const dt = m.lastSell || m.firstBuy || localDate();
+        return { s, m, dt };
+      }).filter(({ s, m, dt }) => {
+        if (q && !(s.symbol || '').toUpperCase().includes(q)) return false;
+        if (cutoff && dt < cutoff) return false;
+        if (stFilter !== 'ALL' && m.status !== stFilter) return false;
+        if (segFilter !== 'ALL' && s.type !== segFilter) return false;
+        return true;
+      }).sort((a, b) => a.dt.localeCompare(b.dt));
+    }
+
+    function renderHistoryTab() {
+      const rows = hFilteredRows();
+      let net = 0, gross = 0, fees = 0, wins = 0, losses = 0;
+      rows.forEach(({ m }) => {
+        net += m.net;
+        gross += m.grossTotal;
+        fees += m.totalFees;
+        if (m.status === 'CLOSED') { if (m.net >= 0) wins++; else losses++; }
+      });
+      const wr = (wins + losses) ? Math.round((wins / (wins + losses)) * 100) : 0;
+      $('hKpiNet').textContent = sgn(net);
+      $('hKpiNet').className = 'val ' + cls(net);
+      $('hKpiGross').textContent = sgn(gross);
+      $('hKpiGross').className = 'val ' + cls(gross);
+      $('hKpiFees').textContent = money(fees);
+      $('hKpiWin').textContent = `${wr}% (${wins + losses} closed / ${rows.length} total)`;
+
+      drawHistoryCurve(rows);
+      drawHistoryFees(rows);
+
+      const desc = [...rows].reverse();
+      const pages = Math.max(1, Math.ceil(desc.length / H_PAGE_SIZE));
+      if (hPage > pages) hPage = pages;
+      if (hPage < 1) hPage = 1;
+      const start = (hPage - 1) * H_PAGE_SIZE;
+      const slice = desc.slice(start, start + H_PAGE_SIZE);
+
+      $('hTableBody').innerHTML = slice.length ? slice.map(({ s, m, dt }) => {
+        const exitShow = m.totSellQty > 0 ? money(m.avgSell) : (m.cmp > 0 ? `${money(m.cmp)} (CMP)` : '—');
+        return `<tr>
+          <td>${esc(dt)}</td>
+          <td><strong>${esc(s.symbol || '(unnamed)')}</strong></td>
+          <td>${s.type === 'DELIVERY' ? 'Delivery' : 'Intraday'}</td>
+          <td>${esc(m.status)}</td>
+          <td>${m.totBuyQty}</td>
+          <td>${money(m.avgBuy)}</td>
+          <td>${exitShow}</td>
+          <td class="neg">${money(m.totalFees)}</td>
+          <td class="${cls(m.net)}"><strong>${sgn(m.net)}</strong></td>
+          <td>
+            <button class="mini-btn" onclick="hEditTrade('${esc(s.id)}')">Edit</button>
+            <button class="del-btn" onclick="hDeleteTrade('${esc(s.id)}')">Del</button>
+          </td>
+        </tr>`;
+      }).join('') : '<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:20px;">No trades match these filters yet.</td></tr>';
+
+      $('hPageInfo').textContent = `Page ${hPage} of ${pages} · Showing ${slice.length} of ${desc.length} trades`;
+      $('hPrevBtn').disabled = hPage <= 1;
+      $('hNextBtn').disabled = hPage >= pages;
+    }
+
+    function hPageStep(dir) { hPage += dir; renderHistoryTab(); }
+    function hEditTrade(id) { activeId = Number(id) || id; save(); switchPane('calc'); renderAll(); }
+    function hDeleteTrade(id) {
+      const idx = stocks.findIndex(x => String(x.id) === String(id));
+      if (idx < 0) return;
+      const snap = snapshot();
+      const [removed] = stocks.splice(idx, 1);
+      if (removed && !deletedIds.includes(removed.id)) deletedIds.push(removed.id);
+      if (String(activeId) === String(id)) activeId = stocks[0]?.id || null;
+      save();
+      renderAll();
+      renderHistoryTab();
+      toast('Trade deleted.', snap);
+    }
+
+    function prepCanvas(cv, cssH = 220) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(260, cv.parentElement ? cv.parentElement.clientWidth - 28 : 400);
+      cv.width = Math.round(w * dpr);
+      cv.height = Math.round(cssH * dpr);
+      const ctx = cv.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h: cssH };
+    }
+
+    function drawHistoryCurve(rows) {
+      const cv = $('hCurveCanvas'); if (!cv) return;
+      const { ctx, w, h } = prepCanvas(cv, 220);
+      const cs = getComputedStyle(document.documentElement);
+      const bg = cs.getPropertyValue('--panel').trim() || '#13161c';
+      const muted = cs.getPropertyValue('--muted').trim() || '#94a3b8';
+      const green = cs.getPropertyValue('--green').trim() || '#10b981';
+      const red = cs.getPropertyValue('--red').trim() || '#ef4444';
+      const gold = cs.getPropertyValue('--gold').trim() || '#f59e0b';
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+      if (!rows.length) {
+        ctx.fillStyle = muted; ctx.font = '13px system-ui'; ctx.textAlign = 'center';
+        ctx.fillText('Add or import trades to see your Gross vs. Real Net curve', w / 2, h / 2);
+        return;
+      }
+      let cg = 0, cn = 0;
+      const pts = [{ g: 0, n: 0 }];
+      rows.forEach(({ m }) => { cg += m.grossTotal; cn += m.net; pts.push({ g: cg, n: cn }); });
+      const vals = pts.flatMap(p => [p.g, p.n]);
+      let mn = Math.min(0, ...vals), mx = Math.max(0, ...vals);
+      if (mx === mn) { mx += 100; mn -= 100; }
+      const pad = { l: 54, r: 16, t: 18, b: 24 };
+      const plotW = w - pad.l - pad.r, plotH = h - pad.t - pad.b;
+      const xOf = i => pad.l + (i / Math.max(1, pts.length - 1)) * plotW;
+      const yOf = v => pad.t + ((mx - v) / (mx - mn)) * plotH;
+
+      const y0 = yOf(0);
+      ctx.strokeStyle = 'rgba(148,163,184,0.28)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(pad.l, y0); ctx.lineTo(w - pad.r, y0); ctx.stroke();
+
+      ctx.fillStyle = muted; ctx.font = '11px system-ui'; ctx.textAlign = 'right';
+      ctx.fillText(money(mx), pad.l - 6, pad.t + 10);
+      ctx.fillText('₹0', pad.l - 6, y0 + 4);
+      ctx.fillText(money(mn), pad.l - 6, h - pad.b);
+
+      // Gross (dashed)
+      ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = gold; ctx.lineWidth = 2;
+      ctx.beginPath();
+      pts.forEach((p, i) => i ? ctx.lineTo(xOf(i), yOf(p.g)) : ctx.moveTo(xOf(i), yOf(p.g)));
+      ctx.stroke(); ctx.restore();
+
+      // Net (solid)
+      ctx.strokeStyle = cn >= 0 ? green : red; ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      pts.forEach((p, i) => i ? ctx.lineTo(xOf(i), yOf(p.n)) : ctx.moveTo(xOf(i), yOf(p.n)));
+      ctx.stroke();
+
+      ctx.textAlign = 'left'; ctx.font = 'bold 11px system-ui';
+      ctx.fillStyle = gold; ctx.fillText('--- Gross: ' + sgn(cg), pad.l + 6, pad.t + 12);
+      ctx.fillStyle = cn >= 0 ? green : red; ctx.fillText('— Real Net: ' + sgn(cn), pad.l + 145, pad.t + 12);
+    }
+
+    function drawHistoryFees(rows) {
+      const cv = $('hFeeCanvas'); if (!cv) return;
+      const { ctx, w, h } = prepCanvas(cv, 220);
+      const cs = getComputedStyle(document.documentElement);
+      const bg = cs.getPropertyValue('--panel').trim() || '#13161c';
+      const muted = cs.getPropertyValue('--muted').trim() || '#94a3b8';
+      const text = cs.getPropertyValue('--text').trim() || '#f1f5f9';
+      const accent = cs.getPropertyValue('--accent').trim() || '#3b82f6';
+      const gold = cs.getPropertyValue('--gold').trim() || '#f59e0b';
+      const red = cs.getPropertyValue('--red').trim() || '#ef4444';
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+      let brok = 0, sttStamp = 0, exchSebi = 0, dpGst = 0;
+      rows.forEach(({ m }) => {
+        const f = m.paid;
+        brok += f.brok;
+        sttStamp += f.stt + f.stamp;
+        exchSebi += f.exch + f.sebi;
+        dpGst += f.dp + f.gst;
+      });
+      const buckets = [
+        { lbl: 'Brokerage', val: brok, col: accent },
+        { lbl: 'STT + Stamp', val: sttStamp, col: red },
+        { lbl: 'DP + 18% GST', val: dpGst, col: gold },
+        { lbl: 'Exch + SEBI', val: exchSebi, col: muted }
+      ];
+      const maxV = Math.max(1, ...buckets.map(b => b.val));
+      const padL = 104, padR = 76, barH = 24, gap = 22, top = 24;
+      buckets.forEach((b, i) => {
+        const y = top + i * (barH + gap);
+        ctx.fillStyle = muted; ctx.font = '12px system-ui'; ctx.textAlign = 'right';
+        ctx.fillText(b.lbl, padL - 10, y + 16);
+        const bw = Math.max(4, ((w - padL - padR) * b.val) / maxV);
+        ctx.fillStyle = b.col;
+        ctx.beginPath(); ctx.roundRect(padL, y, bw, barH, 6); ctx.fill();
+        ctx.fillStyle = text; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'left';
+        ctx.fillText(money(b.val), padL + bw + 8, y + 16);
+      });
+    }
+
+    const WIZ_HINTS = {
+      ZERODHA: '<strong>Zerodha Console:</strong> Reports → Tradebook → Equity → Export as CSV.',
+      GROWW: '<strong>Groww App/Web:</strong> Profile → Reports → Order / Trade History → Download CSV.',
+      INDMONEY: '<strong>INDmoney:</strong> Stocks → Portfolio → Reports / Statements → Tradebook CSV.',
+      DHAN: '<strong>Dhan Web:</strong> Reports → Tradebook / Ledger → Export CSV.',
+      ANGELONE: '<strong>Angel One:</strong> Reports → Trade History / Contract Summary → Download CSV.',
+      UPSTOX: '<strong>Upstox:</strong> Account → Reports → Profit & Loss / Tradebook → Export CSV.',
+      JEBMEKITNA: '<strong>JebMeKitna CSV:</strong> Any CSV exported from JebMeKitna using the "CSV" button.'
+    };
+    let wizApp = 'ZERODHA', wizPending = [];
+
+    function openImportWizard() {
+      wizPending = [];
+      $('wizPreviewWrap').style.display = 'none';
+      $('wizFileName').textContent = 'Supports .csv exports from Indian brokers & JebMeKitna';
+      selectWizardApp(wizApp);
+      $('importModal').classList.add('open');
+    }
+    function closeImportWizard() { $('importModal').classList.remove('open'); }
+    function selectWizardApp(app) {
+      wizApp = app;
+      document.querySelectorAll('#wizAppPills .app-pill').forEach(b => b.classList.toggle('active', b.dataset.app === app));
+      $('wizAppHint').innerHTML = WIZ_HINTS[app] || WIZ_HINTS.ZERODHA;
+    }
+    function orderFingerprint(sym, dt, qty, price, side) {
+      return `${cleanSym(sym)}|${dt || ''}|${Number(qty)}|${Number(price).toFixed(2)}|${side}`;
+    }
+    function existingFingerprints() {
+      const set = new Set();
+      stocks.forEach(s => {
+        (s.buys || []).forEach(l => set.add(orderFingerprint(s.symbol, l.date, l.qty, l.price, 'B')));
+        (s.sells || []).forEach(l => set.add(orderFingerprint(s.symbol, l.date, l.qty, l.price, 'S')));
+      });
+      return set;
+    }
+    function parseWizardCsvText(text) {
+      const rows = parseCsvRows(text).filter(r => r.some(c => c !== ''));
+      if (rows.length < 2) return { imported: [], skipped: 0, error: 'CSV is empty or has no data rows.' };
+      const hdr = rows[0].map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
+      const col = (...names) => {
+        for (const n of names) { const idx = hdr.findIndex(h => h === n); if (idx >= 0) return idx; }
+        for (const n of names) { const idx = hdr.findIndex(h => h.includes(n)); if (idx >= 0) return idx; }
+        return -1;
+      };
+      const seen = existingFingerprints();
+      let skipped = 0;
+      const imported = [];
+
+      const iStock = col('stock', 'symbol'), iBuyQty = col('buyqty'), iAvgBuy = col('avgbuy');
+      if (iStock >= 0 && iBuyQty >= 0 && iAvgBuy >= 0) {
+        const iSeg = col('segment'), iExch = col('exch'), iBuyDt = col('buydate'), iSellDt = col('selldate'), iSellQty = col('sellqty'), iAvgSell = col('avgsell'), iExitP = col('exitprice', 'cmp');
+        for (let r = 1; r < rows.length; r++) {
+          const c = rows[r];
+          if (String(c[0] || '').toUpperCase() === 'TOTAL') continue;
+          const sym = cleanSym(c[iStock] === '(unnamed)' ? '' : c[iStock]);
+          const bq = Math.abs(num(c[iBuyQty])), bp = Math.abs(num(c[iAvgBuy]));
+          if (!(bq > 0) || !(bp > 0)) continue;
+          const bDt = iBuyDt >= 0 ? normCsvDate(c[iBuyDt]) : localDate();
+          const fp = orderFingerprint(sym, bDt, bq, bp, 'B');
+          if (seen.has(fp)) { skipped++; continue; }
+          seen.add(fp);
+          const rawSell = iSellDt >= 0 ? String(c[iSellDt] || '').trim() : '';
+          const isPlanned = /\(planned\)/i.test(rawSell);
+          const sDtClean = rawSell.replace(/\s*\(planned\)/i, '').trim();
+          const sDt = sDtClean ? normCsvDate(sDtClean) : '';
+          const sq = iSellQty >= 0 ? Math.abs(num(c[iSellQty])) : 0;
+          const sp = iAvgSell >= 0 ? Math.abs(num(c[iAvgSell])) : 0;
+          const cmp = iExitP >= 0 ? Math.abs(num(c[iExitP])) : 0;
+          const seg = iSeg >= 0 && String(c[iSeg] || '').toUpperCase() === 'DELIVERY' ? 'DELIVERY' : 'INTRADAY';
+          const exch = iExch >= 0 && String(c[iExch] || '').toUpperCase().includes('BSE') ? 'BSE' : 'NSE';
+          const sells = sq > 0 && sp > 0 ? [{ id: uid(), qty: sq, price: sp, exch, date: isPlanned ? bDt : (sDt || bDt) }] : [];
+          imported.push(cleanStock({ id: uid(), symbol: sym, type: seg, mode: 'SIMPLE', cmp, exitDate: isPlanned && sDt ? sDt : '', buys: [{ id: uid(), qty: bq, price: bp, exch, date: bDt }], sells }));
+        }
+      } else {
+        const iSym = col('tradingsymbol', 'symbol', 'stock', 'scrip', 'instrument');
+        const iSide = col('tradetype', 'buysell', 'transactiontype', 'transaction', 'side', 'type');
+        const iQty = col('quantity', 'qty');
+        const iPrice = col('price', 'rate', 'tradeprice');
+        const iDate = col('tradedate', 'executiontime', 'orderdate', 'date');
+        const iExch = col('exchange', 'exch');
+        if (iSym < 0 || iQty < 0 || iPrice < 0) return { imported: [], skipped: 0, error: 'Could not detect Symbol, Qty, and Price columns.' };
+
+        const bySym = {};
+        for (let r = 1; r < rows.length; r++) {
+          const cells = rows[r];
+          const sym = cleanSym(cells[iSym]);
+          const q = Math.abs(num(cells[iQty])), p = Math.abs(num(cells[iPrice]));
+          if (!sym || !(q > 0) || !(p > 0)) continue;
+          const sideRaw = iSide >= 0 ? String(cells[iSide] || '').toUpperCase() : 'BUY';
+          const isSell = sideRaw.includes('SELL') || sideRaw === 'S';
+          const exch = iExch >= 0 && String(cells[iExch] || '').toUpperCase().includes('BSE') ? 'BSE' : 'NSE';
+          const dt = iDate >= 0 ? normCsvDate(cells[iDate]) : localDate();
+          const fp = orderFingerprint(sym, dt, q, p, isSell ? 'S' : 'B');
+          if (seen.has(fp)) { skipped++; continue; }
+          seen.add(fp);
+          if (!bySym[sym]) bySym[sym] = [];
+          bySym[sym].push({ side: isSell ? 'sells' : 'buys', leg: { id: uid(), qty: q, price: p, exch, date: dt } });
+        }
+        Object.entries(bySym).forEach(([sym, orders]) => {
+          orders.sort((a, b) => a.leg.date.localeCompare(b.leg.date));
+          let curB = [], curS = [], netQ = 0;
+          orders.forEach(o => {
+            if (o.side === 'buys') { curB.push(o.leg); netQ += o.leg.qty; }
+            else if (curB.length) { curS.push(o.leg); netQ -= o.leg.qty; }
+            if (curB.length && netQ === 0) {
+              const dSet = new Set(curB.concat(curS).map(l => l.date));
+              imported.push(cleanStock({ id: uid(), symbol: sym, type: dSet.size > 1 ? 'DELIVERY' : 'INTRADAY', mode: curB.length > 1 || curS.length > 1 ? 'PRO' : 'SIMPLE', buys: curB, sells: curS }));
+              curB = []; curS = []; netQ = 0;
+            }
+          });
+          if (curB.length) {
+            const dSet = new Set(curB.concat(curS).map(l => l.date));
+            imported.push(cleanStock({ id: uid(), symbol: sym, type: dSet.size > 1 || !curS.length ? 'DELIVERY' : 'INTRADAY', mode: curB.length > 1 || curS.length > 1 ? 'PRO' : 'SIMPLE', buys: curB, sells: curS }));
+          }
+        });
+      }
+      return { imported, skipped, error: null };
+    }
+    function handleWizardFile(file) {
+      $('wizFileName').textContent = file.name;
+      const r = new FileReader();
+      r.onload = () => {
+        const res = parseWizardCsvText(String(r.result || ''));
+        if (res.error) { toast(res.error); return; }
+        wizPending = res.imported;
+        $('wizPreviewWrap').style.display = 'block';
+        $('wizSummary').textContent = `${wizPending.length} new trade(s) ready` + (res.skipped ? ` · ${res.skipped} duplicate(s) skipped` : '');
+        $('wizConfirmBtn').disabled = wizPending.length === 0;
+        $('wizPreviewBody').innerHTML = wizPending.slice(0, 50).map(s => {
+          const bq = s.buys.reduce((a, l) => a + l.qty, 0);
+          const bp = bq ? s.buys.reduce((a, l) => a + l.qty * l.price, 0) / bq : 0;
+          const sq = s.sells.reduce((a, l) => a + l.qty, 0);
+          return `<tr><td><strong>${esc(s.symbol || '(unnamed)')}</strong></td><td>${s.type}</td><td>${esc(s.buys[0]?.date || '')}</td><td>${bq}</td><td>${money(bp)}</td><td>${sq}</td></tr>`;
+        }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">No new trades (all rows already exist).</td></tr>';
+      };
+      r.readAsText(file);
+    }
+    function confirmWizardImport() {
+      if (!wizPending.length) return;
+      const snap = snapshot();
+      stocks.push(...wizPending);
+      activeId = wizPending[0].id;
+      save();
+      renderAll();
+      if ($('paneHistory').classList.contains('active')) renderHistoryTab();
+      const cnt = wizPending.length;
+      wizPending = [];
+      closeImportWizard();
+      toast(`Imported ${cnt} trade(s) from ${wizApp}.`, snap);
+    }
+
+    /* ================= Part 3: Optional Supabase Auth, Cloud Sync & Feedback ================= */
+    const SUPABASE_CFG = { url: 'https://bezgakpnbhfqollxmfne.supabase.co', anonKey: 'sb_publishable_nhuA05qubqf5rKDOJthmjA_3mQ3eujJ' };
+    const SB_SESSION_KEY = 'jmk_sb_session';
+    let sbSession = null, sbUser = null, cloudSyncTimer = null;
+
+    function getSbCfg() {
+      return {
+        url: (SUPABASE_CFG.url || localStorage.getItem('jmk_sb_url') || '').trim().replace(/\/+$/, ''),
+        key: (SUPABASE_CFG.anonKey || localStorage.getItem('jmk_sb_key') || '').trim()
+      };
+    }
+    function openAuthModal() {
+      renderAuthModalState();
+      $('authModal').classList.add('open');
+    }
+    function closeAuthModal() { $('authModal').classList.remove('open'); }
+    function renderAuthModalState() {
+      const loggedIn = !!(sbSession && sbUser);
+      $('authLoggedOutView').style.display = loggedIn ? 'none' : 'block';
+      $('authLoggedInView').style.display = loggedIn ? 'block' : 'none';
+      $('authBtn').textContent = loggedIn ? '☁ Synced' : 'Sign In';
+      if (loggedIn) $('authUserEmail').textContent = sbUser.email || 'Signed-in User';
+    }
+    function signInWithGoogle() {
+      const { url } = getSbCfg();
+      if (!url) { $('authMsg').textContent = 'Cloud sync is not configured yet (Supabase keys empty). Guest mode works 100% offline!'; return; }
+      location.href = `${url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(location.origin + location.pathname)}`;
+    }
+    async function sendAuthMagicLink() {
+      const { url, key } = getSbCfg();
+      const email = ($('authEmailIn').value || '').trim();
+      if (!url || !key) { $('authMsg').textContent = 'Cloud sync is not configured yet (Supabase keys empty). Guest mode works 100% offline!'; return; }
+      if (!email) { $('authMsg').textContent = 'Enter your email address first.'; return; }
+      const r = await fetch(`${url}/auth/v1/otp`, {
+        method: 'POST',
+        headers: { apikey: key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, options: { emailRedirectTo: location.origin + location.pathname } })
+      });
+      $('authMsg').textContent = r.ok ? 'Magic link sent! Check your inbox.' : 'Could not send link right now.';
+    }
+    function signOutCloud() {
+      localStorage.removeItem(SB_SESSION_KEY);
+      sbSession = null; sbUser = null;
+      renderAuthModalState();
+      closeAuthModal();
+      toast('Signed out. Local guest trades remain safe on this device.');
+    }
+    async function deleteMyCloudData() {
+      if (!sbSession || !sbUser) return;
+      if (!confirm('Delete your synced cloud copy? Local trades on this device will stay unless you reset them.')) return;
+      const { url, key } = getSbCfg();
+      await fetch(`${url}/rest/v1/user_profiles?user_id=eq.${encodeURIComponent(sbUser.id)}`, {
+        method: 'DELETE',
+        headers: { apikey: key, Authorization: `Bearer ${sbSession.access_token}` }
+      });
+      signOutCloud();
+    }
+    function scheduleCloudSync() {
+      if (!sbSession || !sbUser) return;
+      clearTimeout(cloudSyncTimer);
+      cloudSyncTimer = setTimeout(() => syncWithCloud(false), 2500);
+    }
+    function mergeCloudTrades(localList, cloudList, tombstones) {
+      const dead = new Set((tombstones || []).map(String));
+      const map = new Map();
+      [...(cloudList || []), ...(localList || [])].forEach(t => {
+        if (!t || dead.has(String(t.id))) return;
+        const prev = map.get(String(t.id));
+        if (!prev || (t.updatedAt || 0) >= (prev.updatedAt || 0)) map.set(String(t.id), t);
+      });
+      return [...map.values()];
+    }
+    async function syncWithCloud(interactive = false) {
+      const { url, key } = getSbCfg();
+      if (!url || !key || !sbSession || !sbUser) return;
+      try {
+        const res = await fetch(`${url}/rest/v1/user_profiles?user_id=eq.${encodeURIComponent(sbUser.id)}&select=trades,deleted_ids,is_banned`, {
+          headers: { apikey: key, Authorization: `Bearer ${sbSession.access_token}` }
+        });
+        if (!res.ok) return;
+        const rows = await res.json();
+        const remote = rows[0];
+        if (remote?.is_banned) { toast('Account suspended by admin.'); signOutCloud(); return; }
+        const mergedTombstones = [...new Set([...(deletedIds || []), ...(remote?.deleted_ids || [])])].slice(-300);
+        const mergedTrades = cleanStocks(mergeCloudTrades(stocks, remote?.trades || [], mergedTombstones));
+        deletedIds = mergedTombstones;
+        if (mergedTrades.length) stocks = mergedTrades;
+        localStorage.setItem(KEY, JSON.stringify({ v: 2, stocks, rates, range, theme, activeId, liveMode, customProxy, activeBroker, skillMode, deletedIds }));
+        await fetch(`${url}/rest/v1/user_profiles`, {
+          method: 'POST',
+          headers: {
+            apikey: key, Authorization: `Bearer ${sbSession.access_token}`,
+            'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates'
+          },
+          body: JSON.stringify({
+            user_id: sbUser.id, email: sbUser.email || '',
+            trades: stocks, deleted_ids: deletedIds,
+            prefs: { activeBroker, range, theme, skillMode },
+            last_active_at: new Date().toISOString(), updated_at: new Date().toISOString()
+          })
+        });
+        $('cloudSyncLbl').textContent = `Last synced at ${new Date().toLocaleTimeString()}`;
+        renderAll();
+        if (interactive) toast('Cloud sync complete!');
+      } catch (e) {
+        if (interactive) toast('Cloud sync failed — local trades are safe.');
+      }
+    }
+    async function initCloudAuth() {
+      const { url, key } = getSbCfg();
+      if (location.hash && location.hash.includes('access_token=')) {
+        const p = new URLSearchParams(location.hash.slice(1));
+        const access_token = p.get('access_token');
+        if (access_token) {
+          sbSession = { access_token, refresh_token: p.get('refresh_token') || '' };
+          localStorage.setItem(SB_SESSION_KEY, JSON.stringify(sbSession));
+          history.replaceState(null, '', location.pathname);
+        }
+      } else {
+        try { sbSession = JSON.parse(localStorage.getItem(SB_SESSION_KEY) || 'null'); } catch { sbSession = null; }
+      }
+      if (!url || !key || !sbSession?.access_token) { renderAuthModalState(); return; }
+      try {
+        const r = await fetch(`${url}/auth/v1/user`, { headers: { apikey: key, Authorization: `Bearer ${sbSession.access_token}` } });
+        if (r.ok) {
+          sbUser = await r.json();
+          renderAuthModalState();
+          syncWithCloud(false);
+        } else {
+          localStorage.removeItem(SB_SESSION_KEY); sbSession = null; sbUser = null;
+          renderAuthModalState();
+        }
+      } catch { renderAuthModalState(); }
+    }
+    async function submitFeedback() {
+      const msg = ($('fbMsg').value || '').trim();
+      if (msg.length < 3) { $('fbStatus').textContent = 'Please write at least 3 characters.'; return; }
+      const btn = $('fbSubmitBtn');
+      btn.disabled = true; $('fbStatus').textContent = 'Sending...';
+      try {
+        const res = await fetch('/api/feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            category: $('fbCat').value, mood: $('fbMood').value, message: msg,
+            userEmail: sbUser?.email || null, userId: sbUser?.id || null
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        $('fbMsg').value = '';
+        $('fbStatus').textContent = 'Thanks! Sent straight to Suvra’s dashboard.';
+        toast('Feedback sent — thank you!');
+      } catch (err) {
+        $('fbStatus').textContent = err.message || 'Could not send right now.';
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
     /* ================= Init ================= */
     loadState();
     applyTheme();
@@ -2394,6 +3483,7 @@ ${body}
     renderRateLabels();
     renderAll();
     syncBrokersJson();
+    initCloudAuth();
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }

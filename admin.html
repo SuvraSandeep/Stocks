@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JebMeKitna — Private Admin Dashboard</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/png" href="assets/favicon-64.png" />
+  <style>
+    :root {
+      --bg: #000000; --card: #0c0e12; --panel: #13161c; --border: #222631;
+      --text: #f1f5f9; --muted: #94a3b8; --accent: #3b82f6;
+      --green: #10b981; --red: #ef4444; --gold: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.45; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 20px 16px 48px; }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 18px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; }
+    .brand img { width: 32px; height: 32px; border-radius: 8px; }
+    .btn { background: var(--panel); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.danger { border-color: rgba(239,68,68,0.45); color: var(--red); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+    @media (max-width: 720px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    .kpi .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+    .kpi .val { font-size: 22px; font-weight: 900; margin-top: 4px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .card-head h2 { margin: 0; font-size: 16px; }
+    input, select { background: var(--panel); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 7px 10px; font-size: 13px; }
+    .tbl-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    th { font-size: 11px; text-transform: uppercase; color: var(--muted); background: var(--panel); }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .pill.ok { background: rgba(16,185,129,0.16); color: var(--green); }
+    .pill.bad { background: rgba(239,68,68,0.16); color: var(--red); }
+    .pill.warn { background: rgba(245,158,11,0.16); color: var(--gold); }
+    .msg-box { max-width: 420px; white-space: pre-wrap; word-break: break-word; }
+    .login-box { max-width: 420px; margin: 50px auto; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px; }
+    .muted { color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">
+        <img src="assets/jebmekitna-logo.jpg" alt="JebMeKitna" />
+        <span>JebMeKitna Admin</span>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <a class="btn" href="index.html">← Back to App</a>
+        <a class="btn" href="https://dash.cloudflare.com/" target="_blank" rel="noopener">Traffic (Cloudflare Analytics) ↗</a>
+        <button class="btn" id="refreshBtn" onclick="loadOverview()" style="display:none;">↻ Refresh</button>
+        <button class="btn danger" id="signOutBtn" onclick="adminSignOut()" style="display:none;">Sign Out</button>
+      </div>
+    </div>
+
+    <div id="authGate" class="login-box">
+      <h2 style="margin:0 0 6px; font-size:18px;">Admin Sign-In Required</h2>
+      <p class="muted" style="margin:0 0 14px;">Access is verified server-side by Cloudflare Worker against <code>ADMIN_EMAIL</code>.</p>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <input id="sbUrlIn" placeholder="Supabase URL (if not set in config)" />
+        <input id="sbKeyIn" placeholder="Supabase Anon Key (if not set in config)" />
+        <input id="adminEmailIn" type="email" placeholder="Admin email for Magic Link..." />
+        <button class="btn primary" onclick="sendMagicLink()">Send Magic Link</button>
+        <button class="btn" onclick="googleAdminLogin()">Continue with Google</button>
+      </div>
+      <p id="gateStatus" class="muted" style="margin:10px 0 0;"></p>
+    </div>
+
+    <div id="dashWrap" style="display:none;">
+      <div class="kpis">
+        <div class="kpi"><div class="lbl">Registered Users</div><div class="val" id="kTotal">0</div></div>
+        <div class="kpi"><div class="lbl">Active (7 Days)</div><div class="val" style="color:var(--green);" id="kActive">0</div></div>
+        <div class="kpi"><div class="lbl">Dormant (&gt;90 Days)</div><div class="val" style="color:var(--gold);" id="kDormant">0</div></div>
+        <div class="kpi"><div class="lbl">Open Feedbacks</div><div class="val" style="color:var(--accent);" id="kFeedback">0</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>User Accounts</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input id="uSearch" placeholder="Search email..." oninput="renderUsers()" />
+            <button class="btn danger" onclick="purgeDormant()">Purge Dormant (&gt;90d)</button>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Email</th><th>Trades</th><th>Last Active</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="usersBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>User Feedback Inbox</h2>
+          <select id="fFilter" onchange="renderFeedbacks()">
+            <option value="ALL">All</option>
+            <option value="OPEN">Open Only</option>
+            <option value="RESOLVED">Resolved</option>
+          </select>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>From</th><th>Category</th><th>Message</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="fbBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Paste your public Supabase URL & Anon Key here (must match index.html)
+    const SUPABASE_CFG = { url: 'https://bezgakpnbhfqollxmfne.supabase.co', anonKey: 'sb_publishable_nhuA05qubqf5rKDOJthmjA_3mQ3eujJ' };
+    const SESSION_KEY = 'jmk_sb_session';
+    let session = null, overview = { users: [], feedbacks: [], stats: {} };
+
+    function esc(v) {
+      return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+    function getCfg() {
+      const url = (SUPABASE_CFG.url || localStorage.getItem('jmk_sb_url') || document.getElementById('sbUrlIn').value || '').trim().replace(/\/+$/, '');
+      const key = (SUPABASE_CFG.anonKey || localStorage.getItem('jmk_sb_key') || document.getElementById('sbKeyIn').value || '').trim();
+      if (url) localStorage.setItem('jmk_sb_url', url);
+      if (key) localStorage.setItem('jmk_sb_key', key);
+      return { url, key };
+    }
+    function readHashSession() {
+      if (!location.hash || !location.hash.includes('access_token=')) return null;
+      const p = new URLSearchParams(location.hash.slice(1));
+      const access_token = p.get('access_token');
+      if (!access_token) return null;
+      const s = { access_token, refresh_token: p.get('refresh_token') || '', expires_at: Date.now() + Number(p.get('expires_in') || 3600) * 1000 };
+      localStorage.setItem(SESSION_KEY, JSON.stringify(s));
+      history.replaceState(null, '', location.pathname);
+      return s;
+    }
+    async function sendMagicLink() {
+      const { url, key } = getCfg();
+      const email = document.getElementById('adminEmailIn').value.trim();
+      if (!url || !key || !email) { document.getElementById('gateStatus').textContent = 'Enter Supabase URL, Anon Key, and Admin Email.'; return; }
+      const r = await fetch(`${url}/auth/v1/otp`, {
+        method: 'POST',
+        headers: { apikey: key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, options: { emailRedirectTo: location.origin + '/admin.html' } })
+      });
+      document.getElementById('gateStatus').textContent = r.ok ? 'Magic link sent! Check your inbox.' : 'Failed to send magic link.';
+    }
+    function googleAdminLogin() {
+      const { url } = getCfg();
+      if (!url) { document.getElementById('gateStatus').textContent = 'Enter Supabase URL first.'; return; }
+      location.href = `${url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(location.origin + '/admin.html')}`;
+    }
+    function adminSignOut() {
+      localStorage.removeItem(SESSION_KEY);
+      session = null;
+      document.getElementById('dashWrap').style.display = 'none';
+      document.getElementById('authGate').style.display = 'block';
+      document.getElementById('refreshBtn').style.display = 'none';
+      document.getElementById('signOutBtn').style.display = 'none';
+    }
+    async function apiAdmin(path, method = 'GET', body = null) {
+      const opts = { method, headers: { Authorization: `Bearer ${session.access_token}` } };
+      if (body) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+      const res = await fetch(path, opts);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
+    }
+    async function loadOverview() {
+      try {
+        overview = await apiAdmin('/api/admin/overview');
+        document.getElementById('authGate').style.display = 'none';
+        document.getElementById('dashWrap').style.display = 'block';
+        document.getElementById('refreshBtn').style.display = 'inline-flex';
+        document.getElementById('signOutBtn').style.display = 'inline-flex';
+        document.getElementById('kTotal').textContent = overview.stats.totalUsers ?? 0;
+        document.getElementById('kActive').textContent = overview.stats.active7d ?? 0;
+        document.getElementById('kDormant').textContent = overview.stats.dormant90d ?? 0;
+        document.getElementById('kFeedback').textContent = overview.stats.openFeedbacks ?? 0;
+        renderUsers();
+        renderFeedbacks();
+      } catch (err) {
+        document.getElementById('gateStatus').textContent = err.message;
+      }
+    }
+    function renderUsers() {
+      const q = (document.getElementById('uSearch').value || '').trim().toLowerCase();
+      const rows = (overview.users || []).filter(u => !q || (u.email || '').toLowerCase().includes(q));
+      document.getElementById('usersBody').innerHTML = rows.map(u => {
+        const isSelf = (u.email || '').toLowerCase() === (overview.adminEmail || '').toLowerCase();
+        const st = u.is_banned ? '<span class="pill bad">Banned</span>' : '<span class="pill ok">Active</span>';
+        const dt = (u.last_active_at || '').slice(0, 10) || '—';
+        return `<tr>
+          <td><strong>${esc(u.email)}</strong>${isSelf ? ' <span class="pill warn">Admin</span>' : ''}</td>
+          <td>${u.trade_count}</td>
+          <td>${esc(dt)}</td>
+          <td>${st}</td>
+          <td style="display:flex; gap:6px;">
+            <button class="btn" ${isSelf ? 'disabled' : ''} onclick="toggleBan('${esc(u.user_id)}', ${!u.is_banned})">${u.is_banned ? 'Unban' : 'Ban'}</button>
+            <button class="btn danger" ${isSelf ? 'disabled' : ''} onclick="deleteUser('${esc(u.user_id)}', '${esc(u.email)}')">Delete</button>
+          </td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="5" class="muted">No users found.</td></tr>';
+    }
+    function renderFeedbacks() {
+      const flt = document.getElementById('fFilter').value;
+      const rows = (overview.feedbacks || []).filter(f => flt === 'ALL' || f.status === flt);
+      document.getElementById('fbBody').innerHTML = rows.map(f => {
+        const st = f.status === 'RESOLVED' ? '<span class="pill ok">Resolved</span>' : '<span class="pill warn">Open</span>';
+        const nextAct = f.status === 'RESOLVED' ? 'reopen' : 'resolve';
+        return `<tr>
+          <td>${esc((f.created_at || '').slice(0, 10))}</td>
+          <td>${esc(f.user_email || 'Guest')}</td>
+          <td>${esc(f.mood)} ${esc(f.category)}</td>
+          <td><div class="msg-box">${esc(f.message)}</div></td>
+          <td>${st}</td>
+          <td style="display:flex; gap:6px;">
+            <button class="btn" onclick="fbAction('${esc(f.id)}', '${nextAct}')">${f.status === 'RESOLVED' ? 'Reopen' : 'Resolve'}</button>
+            <button class="btn danger" onclick="fbAction('${esc(f.id)}', 'delete')">Del</button>
+          </td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="6" class="muted">No feedback messages yet.</td></tr>';
+    }
+    async function toggleBan(userId, ban) {
+      await apiAdmin('/api/admin/ban', 'POST', { userId, ban });
+      await loadOverview();
+    }
+    async function deleteUser(userId, email) {
+      if (!confirm(`Permanently delete ${email} and all their synced trades?`)) return;
+      await apiAdmin('/api/admin/delete-user', 'POST', { userId });
+      await loadOverview();
+    }
+    async function purgeDormant() {
+      if (!confirm('Delete all non-admin accounts inactive for >90 days?')) return;
+      const res = await apiAdmin('/api/admin/purge-dormant', 'POST', {});
+      alert(`Purged ${res.purged || 0} dormant account(s).`);
+      await loadOverview();
+    }
+    async function fbAction(id, action) {
+      await apiAdmin('/api/admin/feedback', 'POST', { id, action });
+      await loadOverview();
+    }
+    (function initAdmin() {
+      const cfg = getCfg();
+      if (cfg.url) document.getElementById('sbUrlIn').value = cfg.url;
+      if (cfg.key) document.getElementById('sbKeyIn').value = cfg.key;
+      session = readHashSession() || JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+      if (session && session.access_token) loadOverview();
+    })();
+  </script>
+</body>
+</html>
