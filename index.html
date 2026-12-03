@@ -582,7 +582,13 @@
             <div class="pro-box">
               <div class="pro-head">
                 <span style="color:var(--gold);">Sell tranches</span>
-                <button class="mini-btn" onclick="addLeg('sells')">+ Add sell</button>
+                <div style="display:flex; gap:4px; align-items:center; flex-wrap:wrap;">
+                  <span id="quickSellWrap" style="display:none; gap:4px; align-items:center;">
+                    <button type="button" class="mini-btn" onclick="quickSell(0.5)" title="Add sell for 50% of open shares @ CMP">Sell 50%</button>
+                    <button type="button" class="mini-btn" onclick="quickSell(1)" title="Add sell for all open shares @ CMP">Sell All</button>
+                  </span>
+                  <button class="mini-btn" onclick="addLeg('sells')">+ Add sell</button>
+                </div>
               </div>
               <div id="sellLegsList"></div>
               <div class="avg-strip">
@@ -629,7 +635,7 @@
           </div>
 
           <div class="mode-switch-bar expert-only" id="taxBar" style="display:none;">
-            <label for="taxCheck" style="margin:0; font-size:12px; color:var(--text);">Deduct STCG tax on delivery profit <span id="taxRateLbl"></span></label>
+            <label for="taxCheck" style="margin:0; font-size:12px; color:var(--text);">Deduct Capital Gains tax on delivery profit <span id="taxRateLbl"></span></label>
             <input type="checkbox" id="taxCheck" onchange="updateMeta('tax', this.checked)" style="width:18px; height:18px;" />
           </div>
 
@@ -684,7 +690,7 @@
           <div class="fee-row" id="rowMtm"><span>Open position @ CMP (gross)</span><span id="rMtm">₹0.00</span></div>
           <div class="fee-row"><span>Fees paid on entered orders</span><span id="rFees">₹0.00</span></div>
           <div class="fee-row" id="rowExit"><span>Estimated exit fees (open qty)</span><span id="rExit">₹0.00</span></div>
-          <div class="fee-row" id="rowTax"><span>Estimated STCG tax</span><span id="rTax">₹0.00</span></div>
+          <div class="fee-row" id="rowTax"><span id="rTaxLbl">Estimated STCG tax</span><span id="rTax">₹0.00</span></div>
           <div class="fee-row" id="rowBooked"><span>Booked so far</span><span id="rBooked">₹0.00</span></div>
           <div class="fee-row big"><span id="rNetLbl">Net in-hand</span><span id="rNetCopy">₹0.00</span></div>
           <div class="muted-note" id="fifoNote" style="display:none; color:var(--accent); font-weight:700; margin-top:4px;"></div>
@@ -1828,10 +1834,17 @@
         ? computeFees(buys, sells.concat(exitLegs(buys, sells, openQty, p, exitDate)), s.type, R).total - paid.total : 0;
       const exitFees = exitFeesAt(cmp);
       const totalFees = paid.total + exitFees;
+      const bd = legDates(s.buys), sd = legDates(s.sells);
+      const firstBuy = bd[0] || '', lastBuy = bd[bd.length - 1] || '';
+      const lastSell = openQty > 0 ? (sd.concat(exitDate).sort().pop()) : (sd[sd.length - 1] || '');
+      const heldDays = firstBuy && lastSell ? Math.max(0, daysBetween(firstBuy, lastSell)) : 0;
+
       const grossTotal = grossRealised + openMtm;
       const netBeforeTax = grossTotal - totalFees;
       const taxable = s.type === 'DELIVERY' && s.tax;
-      const applyTax = bt => taxable && bt > 0 ? bt * R.stcg / 100 * (1 + R.cess / 100) : 0;
+      const isLtcg = s.type === 'DELIVERY' && heldDays > 365;
+      const taxBasePct = isLtcg ? 12.5 : R.stcg;
+      const applyTax = bt => taxable && bt > 0 ? bt * taxBasePct / 100 * (1 + R.cess / 100) : 0;
       const tax = applyTax(netBeforeTax);
       const net = netBeforeTax - tax;
 
@@ -1856,15 +1869,10 @@
       const exchMismatch = s.type === 'INTRADAY' && side(buys, 'NSE') > 0 && side(buys, 'BSE') > 0 &&
         (side(buys, 'NSE') !== side(sells, 'NSE') || side(buys, 'BSE') !== side(sells, 'BSE'));
 
-      const bd = legDates(s.buys), sd = legDates(s.sells);
-      const firstBuy = bd[0] || '', lastBuy = bd[bd.length - 1] || '';
-      const lastSell = openQty > 0 ? (sd.concat(exitDate).sort().pop()) : (sd[sd.length - 1] || '');
-      const heldDays = firstBuy && lastSell ? Math.max(0, daysBetween(firstBuy, lastSell)) : 0;
-
       return {
         status: totBuyQty <= 0 || totBuyVal <= 0 ? 'EMPTY' : (openQty > 0 ? 'OPEN' : 'CLOSED'),
         totBuyQty, totBuyVal, avgBuy, totSellQty, totSellVal, avgSell, matchedQty, openQty, oversold: Math.max(0, rawSellQty - totBuyQty),
-        cmp, grossRealised, openMtm, grossTotal, paid, exitFees, totalFees, netBeforeTax, taxable, tax, net,
+        cmp, grossRealised, openMtm, grossTotal, paid, exitFees, totalFees, netBeforeTax, taxable, isLtcg, tax, net,
         booked: grossRealised - paid.total, roi: totBuyVal > 0 ? net / totBuyVal * 100 : 0,
         breakeven, netAt, exchMismatch, exitDate, firstBuy, lastBuy, lastSell, heldDays
       };
@@ -2041,6 +2049,17 @@
       const el = document.querySelector(`[data-id="${id}"][data-f="qty"]`);
       if (el) el.focus();
     }
+    function quickSell(frac) {
+      const s = cur(); if (!s) return;
+      const m = calcMetrics(s);
+      if (m.openQty <= 0) { toast('No open shares left to sell.'); return; }
+      const q = frac >= 1 ? m.openQty : Math.max(1, Math.floor(m.openQty * frac));
+      const px = Number((m.cmp || m.avgBuy).toFixed(2));
+      const snap = snapshot();
+      s.sells.push({ id: uid(), qty: q, price: px, exch: s.buys[0]?.exch || 'NSE', date: exitDateOf(s) });
+      save(); renderAll();
+      toast(`Added sell: ${qtyFmt(q)} @ ₹${px.toFixed(2)}`, snap);
+    }
     function removeLeg(side, legId) {
       const s = cur(); if (!s) return;
       if (side === 'buys' && s.buys.length <= 1) return;
@@ -2207,6 +2226,8 @@
       const open = m.openQty > 0;
       $('taxBar').style.display = s.type === 'DELIVERY' ? 'flex' : 'none';
       $('taxCheck').checked = s.tax;
+      set('taxRateLbl', m.isLtcg ? '(LTCG 12.5% + cess)' : '(STCG 20% + cess)');
+      $('quickSellWrap').style.display = open ? 'inline-flex' : 'none';
       $('exchWarn').style.display = m.exchMismatch ? 'block' : 'none';
       $('simBox').style.display = open ? 'grid' : 'none';
       $('simHint').style.display = open ? 'block' : 'none';
@@ -2267,7 +2288,9 @@
       $('rowMtm').style.display = open ? 'flex' : 'none'; put('rMtm', m.openMtm);
       set('rFees', '−' + money(p.total)); $('rFees').className = '';
       $('rowExit').style.display = open ? 'flex' : 'none'; set('rExit', '−' + money(m.exitFees)); $('rExit').className = '';
-      $('rowTax').style.display = m.taxable ? 'flex' : 'none'; set('rTax', '−' + money(m.tax)); $('rTax').className = '';
+      $('rowTax').style.display = m.taxable ? 'flex' : 'none';
+      set('rTaxLbl', m.isLtcg ? 'Estimated LTCG tax (12.5% + cess)' : 'Estimated STCG tax (20% + cess)');
+      set('rTax', '−' + money(m.tax)); $('rTax').className = '';
       $('rowBooked').style.display = open && m.totSellQty > 0 ? 'flex' : 'none'; put('rBooked', m.booked);
       set('rNetLbl', m.status === 'OPEN' ? 'Projected net in-hand' : 'Net in-hand');
       set('rNet', arrowSgn(m.net)); $('rNet').className = 'net-big ' + cls(m.net);

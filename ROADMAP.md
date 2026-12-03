@@ -15,9 +15,9 @@
 ---
 
 ## Phase 2 — Real Indian Tax & Position Management
-4. **Smart STCG (20%) vs LTCG (12.5%) Auto-Detection**
+4. [x] **Smart STCG (20%) vs LTCG (12.5%) Auto-Detection**
    - Automatically use Buy Date & Sell Date (`heldDays > 365`) on Delivery trades to apply **12.5% LTCG** (with ₹1.25L annual exemption note) vs **20% STCG**.
-5. **1-Tap Partial / Full Exit Helper**
+5. [x] **1-Tap Partial / Full Exit Helper**
    - Add quick **Sell 50%** / **Sell All @ CMP** helpers on open positions so users don't have to manually compute half-quantities when booking partial profits.
 
 ---
