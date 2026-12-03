@@ -751,11 +751,10 @@
     <section id="paneGame" class="view-pane">
       <div class="hero">
         <div>
-          <h1>JebBachao Arena — 100% Offline Market Simulator</h1>
-          <p>Trade ₹10,00,000 virtual cash on realistic, randomly generated <strong>Indian market candles &amp; breaking news</strong> — zero API calls, real brokerage, STT, DP &amp; 18% GST.</p>
+          <h1>JebBachao Arena — Market Trading Simulator</h1>
+          <p>Trade ₹10,00,000 virtual cash on realistic, randomly generated <strong>Indian market candles &amp; breaking news</strong> with real brokerage, STT, DP &amp; 18% GST.</p>
         </div>
         <div class="hero-badges">
-          <span class="h-badge" id="gSourceBadge">● 100% Offline Sim (0 API calls)</span>
           <span class="h-badge" id="gWalletBadge" style="color:var(--green); border-color:rgba(16,185,129,0.4);">Cash: ₹10,00,000</span>
         </div>
       </div>
@@ -829,7 +828,15 @@
             <div id="gNewsList" style="display:flex; flex-direction:column; gap:8px;"></div>
           </div>
 
-          <div class="witty-badge" id="gNarrator" style="display:block; margin-bottom:0;">👋 Pick a stock above, click <strong>▲ BUY</strong>, then hit <strong>▶ Play</strong> to trade random market regimes &amp; breaking news!</div>
+          <div class="witty-badge" id="gNarrator" style="display:block; margin-bottom:10px;">👋 Pick a stock above, click <strong>▲ BUY</strong>, then hit <strong>▶ Play</strong> to trade random market regimes &amp; breaking news!</div>
+
+          <div style="background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <strong style="font-size:12.5px;">📰 Live Breaking News &amp; Move Reasons</strong>
+              <button type="button" class="mini-btn" onclick="setGameSubTab('NEWS')">View All</button>
+            </div>
+            <div id="gInlineNews" style="display:flex; flex-direction:column; gap:6px; font-size:12px;"></div>
+          </div>
         </div>
 
         <!-- Order Terminal + Scorecard + Chai-Pani QR -->
@@ -2816,7 +2823,7 @@ ${body}
 
     const SIM_STOCKS = {
       'NIFTY-SIM': { name: 'Nifty 50 Sim Index', base: 24250, vol: 0.0024, bull: [
-        'FIIs net buy ?3,400 Cr in index heavyweights; breadth turns strongly positive',
+        'FIIs net buy ₹3,400 Cr in index heavyweights; breadth turns strongly positive',
         'RBI signals steady liquidity stance; banking & IT lift Nifty-Sim',
         'GST collections hit monthly high; broad market rally accelerates',
         'Global cues turn green after softer US inflation print',
@@ -2825,7 +2832,7 @@ ${body}
         'Domestic mutual fund SIP inflows hit fresh all-time record',
         'Crude oil cools 2.4%, easing India macro import worries'
       ], bear: [
-        'FIIs dump ?4,100 Cr in cash market; heavyweights drag index lower',
+        'FIIs dump ₹4,100 Cr in cash market; heavyweights drag index lower',
         'Global bond yields spike, triggering risk-off selling across Asian markets',
         'Crude oil jumps 3.5% on supply fears; rupee weakens slightly',
         'Profit-booking hits high-beta midcaps after 5-day winning streak',
@@ -2838,7 +2845,7 @@ ${body}
         'ChaiWala Retail Q3 same-store sales jump 26% YoY; brokerages hike target',
         'ChaiWala signs 180-kiosk metro & airport expansion deal across 9 cities',
         'Celebrity investor picks up 1.8% stake in ChaiWala via bulk deal',
-        'ChaiWala launches ?20 ready-to-drink cold brew, trending #1 on social media',
+        'ChaiWala launches ₹20 ready-to-drink cold brew, trending #1 on social media',
         'Operating margin expands 210 bps on lower milk & sugar procurement costs',
         'Management guides for debt-free balance sheet two quarters ahead of plan',
         'Festival footfall surges 38% across Tier-2 ChaiWala outlets',
@@ -2848,20 +2855,20 @@ ${body}
         'Food safety inspection flags 4 franchise outlets; stock faces knee-jerk selling',
         'Milk & packaging inflation squeezes ChaiWala Q3 gross margin by 140 bps',
         'Promoter pledges 4% shares for working capital; retail panic ensues',
-        'Rival cafe chain launches aggressive ?15 price war in metro hubs',
+        'Rival cafe chain launches aggressive ₹15 price war in metro hubs',
         'Block deal of 45 lakh shares hits screen at 3% discount to CMP',
         'Monsoon delays slow outdoor kiosk footfalls in western region',
         'Short sellers target high P/E multiple after sharp 3-week rally'
       ]},
       'BHARATCHIP': { name: 'BharatChip Semiconductors', base: 1420, vol: 0.0055, bull: [
-        'BharatChip wins ?4,800 Cr defense & EV microcontroller supply contract',
-        'Cabinet clears ?2,200 Cr fab PLI tranche for BharatChip?s Gujarat plant',
+        'BharatChip wins ₹4,800 Cr defense & EV microcontroller supply contract',
+        'Cabinet clears ₹2,200 Cr fab PLI tranche for BharatChip’s Gujarat plant',
         'BharatChip signs 5-year wafer packaging pact with global Tier-1 automaker',
         'Quarterly revenue jumps 41% YoY as export orders double',
         'BharatChip unveils indigenous 28nm power-management chip ahead of schedule',
         'Foreign tech fund initiates coverage with Strong Buy and 25% upside',
         'Zero-defect audit passed for European aerospace chip client',
-        'Order book crosses ?14,000 Cr, giving 3-year revenue visibility'
+        'Order book crosses ₹14,000 Cr, giving 3-year revenue visibility'
       ], bear: [
         'BharatChip warns of 6-week fab tool delivery delay from overseas vendor',
         'Global chipmaker cuts memory pricing, pressuring sector valuations',
@@ -2876,8 +2883,8 @@ ${body}
         'DesiEV monthly e-scooter & e-SUV bookings cross 42,000 units',
         'Lithium carbonate prices fall 11%, boosting DesiEV battery pack margins',
         'DesiEV opens 1,000th fast-charging hub on national highway corridor',
-        'State transport body awards ?1,900 Cr electric bus order to DesiEV',
-        'DesiEV launches 450 km range family EV at aggressive ?10.99L price',
+        'State transport body awards ₹1,900 Cr electric bus order to DesiEV',
+        'DesiEV launches 450 km range family EV at aggressive ₹10.99L price',
         'Export pilot to Southeast Asia receives 8,000 pre-orders in 48 hours',
         'Warranty claim ratio drops to industry-low 0.6% in Q3 audit',
         'Brokerage upgrades DesiEV citing break-even EBITDA milestone'
@@ -2886,7 +2893,7 @@ ${body}
         'Subsidy revision rumours spark sharp sell-off in EV two-wheeler stocks',
         'Battery cell import duty hike threatens near-term vehicle margins',
         'Dealer inventory rises to 48 days amid slower urban showroom inquiries',
-        'Competitor undercuts DesiEV flagship model by ?45,000',
+        'Competitor undercuts DesiEV flagship model by ₹45,000',
         'Port strike delays imported motor magnets by 2 weeks',
         'Viral social-media breakdown video triggers intraday panic selling',
         'Quarterly cash burn comes in higher than street estimates'
@@ -2895,7 +2902,7 @@ ${body}
         'MumBank Q3 net profit rises 21% YoY; Gross NPA improves to 1.18%',
         'CASA deposit ratio climbs to 44.5%, beating large-bank peers',
         'RBI lifts digital-onboarding restriction; credit card issuance resumes',
-        'MumBank announces ?3,500 Cr share buyback at 12% premium',
+        'MumBank announces ₹3,500 Cr share buyback at 12% premium',
         'MSME loan book grows 28% YoY with steady credit cost',
         'Global rating agency upgrades MumBank outlook to Positive',
         'Treasury gains boost non-interest income by 19% this quarter',
@@ -2903,7 +2910,7 @@ ${body}
       ], bear: [
         'MumBank slips after microfinance portfolio shows slight stress uptick',
         'Deposit growth lags credit growth, compressing NIM by 12 bps',
-        'RBI imposes ?1.8 Cr compliance penalty for KYC reporting delay',
+        'RBI imposes ₹1.8 Cr compliance penalty for KYC reporting delay',
         'Higher treasury bond yields trigger mark-to-market hit on AFS book',
         'Senior retail-lending head exits to join rival private bank',
         'Unsecured personal loan delinquencies tick up 18 bps QoQ',
@@ -2913,7 +2920,7 @@ ${body}
       'MASALATECH': { name: 'MasalaTech Cloud', base: 3150, vol: 0.0046, bull: [
         'MasalaTech bags $420M multi-year AI cloud migration deal from US retailer',
         'Attrition drops to 11.4% while utilization hits multi-year high of 86%',
-        'MasalaTech raises FY constant-currency revenue guidance to 11?13%',
+        'MasalaTech raises FY constant-currency revenue guidance to 11₹13%',
         'GenAI copilot suite crosses 120 enterprise paying clients',
         'Strong free-cash-flow conversion enables 85% dividend payout',
         'European banking giant expands MasalaTech engineering hub in Pune',
@@ -3035,7 +3042,7 @@ ${body}
       set('gNewsSym', sym);
       $('gQtyIn').value = p > 15000 ? 2 : p > 2000 ? 10 : p > 500 ? 25 : 100;
       renderGameNews();
-      updateGameScreen(`Loaded ${sym} (${spec.name}). 100% random offline sim ? click ? BUY or ? Play!`);
+      updateGameScreen(`Loaded ${sym} (${spec.name}). 100% random offline sim — click ▲ BUY or ▶ Play!`);
     }
 
     function setGameSubTab(tab) {
@@ -3057,11 +3064,9 @@ ${body}
 
     function renderGameNews() {
       set('gNewsCount', gNewsFeed.length);
-      const list = $('gNewsList');
-      if (!list) return;
-      list.innerHTML = gNewsFeed.length ? gNewsFeed.slice(0, 30).map(n => {
+      const htmlNews = gNewsFeed.length ? gNewsFeed.slice(0, 30).map(n => {
         const badgeCls = n.dir === 'bull' ? 'pos' : 'neg';
-        const arrow = n.dir === 'bull' ? '?' : '?';
+        const arrow = n.dir === 'bull' ? '▲' : '▼';
         return `<div style="background:var(--panel); border:1px solid var(--border); border-left:3px solid ${n.dir === 'bull' ? 'var(--green)' : 'var(--red)'}; border-radius:8px; padding:8px 10px;">
           <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-bottom:3px;">
             <span>Candle #${n.idx}</span>
@@ -3069,7 +3074,20 @@ ${body}
           </div>
           <div style="font-size:12.5px; font-weight:600;">${esc(n.text)}</div>
         </div>`;
-      }).join('') : '<div class="muted-note">No breaking news yet ? hit Next Candle or Play!</div>';
+      }).join('') : '<div class="muted-note">No breaking news yet — hit Next Candle or Play!</div>';
+      const list = $('gNewsList');
+      if (list) list.innerHTML = htmlNews;
+      const inline = $('gInlineNews');
+      if (inline) {
+        inline.innerHTML = gNewsFeed.length ? gNewsFeed.slice(0, 3).map(n => {
+          const badgeCls = n.dir === 'bull' ? 'pos' : 'neg';
+          const arrow = n.dir === 'bull' ? '▲' : '▼';
+          return `<div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start; border-left:3px solid ${n.dir === 'bull' ? 'var(--green)' : 'var(--red)'}; padding-left:8px;">
+            <span><strong>#${n.idx}</strong> ${esc(n.text)}</span>
+            <strong class="${badgeCls}" style="white-space:nowrap;">${arrow} ${n.pct >= 0 ? '+' : ''}${n.pct.toFixed(2)}%</strong>
+          </div>`;
+        }).join('') : '<span class="muted-note">No breaking news yet — hit Next Candle or Play!</span>';
+      }
     }
 
     function setGameQty(val) {
@@ -3173,12 +3191,12 @@ ${body}
         const x = padL + i * stepX + stepX / 2, globalIdx = startIdx + i;
         if (k.news) {
           ctx.font = '11px system-ui'; ctx.textAlign = 'center';
-          ctx.fillText('??', x, Math.max(12, yOf(k.h) - 6));
+          ctx.fillText('★', x, Math.max(12, yOf(k.h) - 6));
         }
         gMarkers.filter(m => m.idx === globalIdx).forEach(m => {
           ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'center';
           ctx.fillStyle = m.side === 'B' ? '#3b82f6' : '#f59e0b';
-          ctx.fillText(m.side === 'B' ? '?B' : '?S', x, m.side === 'B' ? yOf(k.l) + 12 : yOf(k.h) - 5);
+          ctx.fillText(m.side === 'B' ? '▲B' : '▼S', x, m.side === 'B' ? yOf(k.l) + 12 : yOf(k.h) - 5);
         });
       });
 
@@ -3225,18 +3243,18 @@ ${body}
         estNet = mtm - computeFees(bLeg, sLeg, seg, R).total;
       }
 
-      $('gMtmText').textContent = gQty > 0 ? sgn(mtm) : '?0.00';
+      $('gMtmText').textContent = gQty > 0 ? sgn(mtm) : '₹0.00';
       $('gMtmText').className = gQty > 0 ? cls(mtm) : '';
-      $('gEstNetText').textContent = gQty > 0 ? sgn(estNet) : '?0.00';
+      $('gEstNetText').textContent = gQty > 0 ? sgn(estNet) : '₹0.00';
       $('gEstNetText').className = gQty > 0 ? cls(estNet) : '';
 
       set('gPosText', gQty > 0 ? `${qtyFmt(gQty)} @ ${money(gAvg)}` : '0 qty');
       set('gWalletBadge', `Cash: ${money(gCash, 0)}`);
-      set('gCandleProg', `Candle #${gVisCount} ? Regime: ${gRegime}`);
+      set('gCandleProg', `Candle #${gVisCount} · Regime: ${gRegime}`);
       set('gRealNet', sgn(gRealNet)); $('gRealNet').className = cls(gRealNet);
-      set('gTotalFees', '?' + money(gFeesPaid));
+      set('gTotalFees', '−' + money(gFeesPaid));
       set('gTradesCount', `${gWins + gLosses} (${gWins}W / ${gLosses}L)`);
-      const rank = gRealNet >= 5000 ? 'Dalal Street Shark' : gRealNet > 0 ? 'Smart Scalper' : gLosses > gWins ? 'Broker?s Favorite' : 'Rookie';
+      const rank = gRealNet >= 5000 ? 'Dalal Street Shark' : gRealNet > 0 ? 'Smart Scalper' : gLosses > gWins ? 'Broker’s Favorite' : 'Rookie';
       set('gRankBadge', rank);
       if (msg) {
         const nar = $('gNarrator');
@@ -3261,9 +3279,9 @@ ${body}
         renderGameNews();
         const arrow = k.pct >= 0 ? '+' : '';
         const posReaction = gQty > 0
-          ? (k.pct >= 0 ? 'Your long position is loving this spike!' : 'Ouch?check your stop-loss on that drop!')
+          ? (k.pct >= 0 ? 'Your long position is loving this spike!' : 'Ouch—check your stop-loss on that drop!')
           : 'Did you catch that move?';
-        comment = `?? BREAKING (${gTitle} ${arrow}${k.pct.toFixed(2)}%): ${k.news.text} ? ${posReaction}`;
+        comment = `📰 BREAKING (${gTitle} ${arrow}${k.pct.toFixed(2)}%): ${k.news.text} — ${posReaction}`;
       } else {
         comment = nextGameComment('hold');
       }
@@ -3273,13 +3291,13 @@ ${body}
     function toggleGameAuto(ms) {
       if (gAuto && (!ms || gAutoMs === ms)) {
         clearInterval(gAuto); gAuto = null; gAutoMs = 0;
-        set('gAutoBtn', '? Play (1x)'); set('gFastBtn', '? Fast (2x)');
+        set('gAutoBtn', '▶ Play (1x)'); set('gFastBtn', '⏩ Fast (2x)');
         return;
       }
       if (gAuto) clearInterval(gAuto);
       gAutoMs = ms || 1000;
-      set('gAutoBtn', gAutoMs === 1000 ? '? Pause' : '? Play (1x)');
-      set('gFastBtn', gAutoMs === 400 ? '? Pause' : '? Fast (2x)');
+      set('gAutoBtn', gAutoMs === 1000 ? '⏸ Pause' : '▶ Play (1x)');
+      set('gFastBtn', gAutoMs === 400 ? '⏸ Pause' : '⏩ Fast (2x)');
       gAuto = setInterval(gameNextCandle, gAutoMs);
     }
 
@@ -3288,7 +3306,7 @@ ${body}
       const seg = $('gSegSel').value, R = gameBrokerRates(), dt = localDate();
       const buyLeg = [{ qty, price: p, exch: 'NSE', date: dt }];
       const fee = computeFees(buyLeg, [], seg, R).total;
-      if (gCash < qty * p + fee) { toast(`Need ${money(qty * p + fee, 0)} ? tap a smaller Qty or Reset ?10L!`); return; }
+      if (gCash < qty * p + fee) { toast(`Need ${money(qty * p + fee, 0)} ? tap a smaller Qty or Reset ₹10L!`); return; }
       gAvg = (gAvg * gQty + qty * p) / (gQty + qty);
       gQty += qty; gCash -= (qty * p + fee); gFeesPaid += fee; gEntryDate = dt;
       gMarkers.push({ idx: gVisCount - 1, side: 'B' });
@@ -3306,7 +3324,7 @@ ${body}
       gCash += gQty * p - exitFee; gFeesPaid += exitFee; gRealNet += roundNet;
       if (roundNet >= 0) gWins++; else gLosses++;
       gMarkers.push({ idx: gVisCount - 1, side: 'S' });
-      const msg = nextGameComment(roundNet >= 0 ? 'win' : 'loss', `Sold ${gQty} @ ${money(p)} ? Net ${sgn(roundNet)}`);
+      const msg = nextGameComment(roundNet >= 0 ? 'win' : 'loss', `Sold ${gQty} @ ${money(p)} · Net ${sgn(roundNet)}`);
       gQty = 0; gAvg = 0;
       updateGameScreen(msg);
     }
