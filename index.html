@@ -876,18 +876,24 @@
             </div>
           </div>
 
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
             <button type="button" class="excel-btn" style="background:var(--green); color:#04120d; padding:10px; font-weight:900; justify-content:center;" onclick="gameBuy()">▲ BUY</button>
             <button type="button" class="excel-btn" style="background:var(--red); color:#fff; padding:10px; font-weight:900; justify-content:center;" onclick="gameSell()">▼ SELL ALL</button>
           </div>
+          <div id="gOrderStatus" style="display:none; font-size:12px; font-weight:700; padding:8px 10px; border-radius:8px; margin-bottom:10px; border:1px solid var(--border);"></div>
 
-          <div style="background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:12px;">
+          <div style="background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:10px;">
             <div class="fee-row"><span>Holding</span><strong id="gPosText">0 qty</strong></div>
             <div class="fee-row"><span>Open Gross MTM</span><strong id="gMtmText">₹0.00</strong></div>
             <div class="fee-row"><span>Est. Exit Net</span><strong id="gEstNetText">₹0.00</strong></div>
             <div class="fee-row" style="border-top:1px dashed var(--border); padding-top:6px; margin-top:4px;"><span>Session Real Net</span><strong id="gRealNet">₹0.00</strong></div>
             <div class="fee-row"><span>Total Fees Paid</span><span class="neg" id="gTotalFees">₹0.00</span></div>
             <div class="fee-row"><span>Trades Closed</span><span id="gTradesCount">0 (0W / 0L)</span></div>
+          </div>
+
+          <div id="gOrderBookWrap" style="display:none; background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:8px 10px; margin-bottom:12px;">
+            <div style="font-size:11px; text-transform:uppercase; color:var(--muted); font-weight:700; margin-bottom:5px;">Recent Orders</div>
+            <div id="gOrderBook" style="display:flex; flex-direction:column; gap:4px; font-size:11.5px;"></div>
           </div>
 
           <div style="padding-top:12px; border-top:1px dashed var(--border); text-align:center;">
@@ -3434,20 +3440,64 @@ ${body}
       gAuto = setInterval(gameMicroTick, Math.round(gAutoMs / 5));
     }
 
+    let gOrderLog = [];
+    function setOrderStatus(kind, msg) {
+      const el = $('gOrderStatus');
+      if (!el) return;
+      el.style.display = 'block';
+      if (kind === 'ok') {
+        el.style.background = 'rgba(16,185,129,0.12)';
+        el.style.borderColor = 'rgba(16,185,129,0.45)';
+        el.style.color = 'var(--green)';
+      } else {
+        el.style.background = 'rgba(239,68,68,0.12)';
+        el.style.borderColor = 'rgba(239,68,68,0.45)';
+        el.style.color = 'var(--red)';
+      }
+      el.textContent = msg;
+    }
+    function pushOrderLog(side, sym, qty, price, note) {
+      gOrderLog.unshift({ side, sym, qty, price, note, time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) });
+      const wrap = $('gOrderBookWrap'), box = $('gOrderBook');
+      if (!wrap || !box) return;
+      wrap.style.display = 'block';
+      box.innerHTML = gOrderLog.slice(0, 4).map(o =>
+        `<div style="display:flex; justify-content:space-between; gap:6px;">
+          <span><strong class="${o.side === 'BUY' ? 'pos' : 'neg'}">${o.side}</strong> ${o.qty} ${esc(o.sym)} @ ${money(o.price)}</span>
+          <span class="muted-note">${esc(o.note)}</span>
+        </div>`
+      ).join('');
+    }
+
     function gameBuy() {
       const p = gAllCandles[gVisCount - 1].c, qty = Math.max(1, Math.floor(Number($('gQtyIn').value) || 1));
       const seg = $('gSegSel').value, R = gameBrokerRates(), dt = localDate();
       const buyLeg = [{ qty, price: p, exch: 'NSE', date: dt }];
       const fee = computeFees(buyLeg, [], seg, R).total;
-      if (gCash < qty * p + fee) { toast(`Need ${money(qty * p + fee, 0)} — tap a smaller Qty or Reset ₹10L!`); return; }
+      const needed = qty * p + fee;
+      if (gCash < needed) {
+        const rej = `✗ REJECTED · Insufficient Cash! Need ${money(needed, 0)} (Available ${money(gCash, 0)})`;
+        setOrderStatus('err', rej);
+        toast(rej);
+        return;
+      }
       gAvg = (gAvg * gQty + qty * p) / (gQty + qty);
-      gQty += qty; gCash -= (qty * p + fee); gFeesPaid += fee; gEntryDate = dt;
+      gQty += qty; gCash -= needed; gFeesPaid += fee; gEntryDate = dt;
       gMarkers.push({ idx: gVisCount - 1, side: 'B' });
       saveGameProgress();
+      const okMsg = `✓ ORDER EXECUTED · BUY ${qty} ${gTitle} @ ${money(p)} (Fee ${money(fee)})`;
+      setOrderStatus('ok', okMsg);
+      pushOrderLog('BUY', gTitle, qty, p, `Fee ${money(fee)}`);
+      toast(okMsg);
       updateGameScreen(nextGameComment('hold', `Bought ${qty} @ ${money(p)} (entry fee ${money(fee)})`));
     }
     function gameSell() {
-      if (gQty <= 0) { toast('You have 0 shares to sell — tap ▲ BUY first!'); return; }
+      if (gQty <= 0) {
+        const rej = '✗ REJECTED · No open position to sell — click ▲ BUY first!';
+        setOrderStatus('err', rej);
+        toast(rej);
+        return;
+      }
       const p = gAllCandles[gVisCount - 1].c, seg = $('gSegSel').value, R = gameBrokerRates();
       const sellDate = seg === 'DELIVERY' ? '2099-01-01' : (gEntryDate || localDate());
       const buyLeg = [{ qty: gQty, price: gAvg, exch: 'NSE', date: gEntryDate || localDate() }];
@@ -3455,12 +3505,17 @@ ${body}
       const exitFee = computeFees(buyLeg, sellLeg, seg, R).total - computeFees(buyLeg, [], seg, R).total;
       const entryFeeApprox = computeFees(buyLeg, [], seg, R).total;
       const roundNet = (p - gAvg) * gQty - exitFee - entryFeeApprox;
-      gCash += gQty * p - exitFee; gFeesPaid += exitFee; gRealNet += roundNet;
+      const soldQty = gQty;
+      gCash += soldQty * p - exitFee; gFeesPaid += exitFee; gRealNet += roundNet;
       if (roundNet >= 0) gWins++; else gLosses++;
       gMarkers.push({ idx: gVisCount - 1, side: 'S' });
-      const msg = nextGameComment(roundNet >= 0 ? 'win' : 'loss', `Sold ${gQty} @ ${money(p)} · Net ${sgn(roundNet)}`);
+      const msg = nextGameComment(roundNet >= 0 ? 'win' : 'loss', `Sold ${soldQty} @ ${money(p)} · Net ${sgn(roundNet)}`);
       gQty = 0; gAvg = 0;
       saveGameProgress();
+      const okMsg = `✓ EXIT EXECUTED · SOLD ${soldQty} ${gTitle} @ ${money(p)} · Net ${sgn(roundNet)}`;
+      setOrderStatus(roundNet >= 0 ? 'ok' : 'err', okMsg);
+      pushOrderLog('SELL', gTitle, soldQty, p, `Net ${sgn(roundNet)}`);
+      toast(okMsg);
       updateGameScreen(msg);
     }
     function resetGameSession() {
