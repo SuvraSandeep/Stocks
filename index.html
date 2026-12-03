@@ -1702,7 +1702,7 @@
     }
     window.addEventListener('error', () => { toast(wittyErr('Hit a tiny glitch; your local trades are safe.')); });
     window.addEventListener('unhandledrejection', () => { toast(wittyErr('A network request stumbled; local data is safe.')); });
-    const snapshot = () => JSON.stringify({ stocks, activeId });
+    const snapshot = () => JSON.stringify({ stocks, activeId, deletedIds });
     function toast(msg, undoSnap) {
       pendingUndo = undoSnap || null;
       set('toastMsg', msg);
@@ -1716,6 +1716,7 @@
       if (!pendingUndo) return;
       const d = JSON.parse(pendingUndo);
       stocks = d.stocks; activeId = d.activeId;
+      if (Array.isArray(d.deletedIds)) deletedIds = d.deletedIds;
       hideToast(); save(); renderAll();
     }
 
@@ -2023,11 +2024,14 @@
     function deleteStock() {
       const s = cur(); if (!s) return;
       const snap = snapshot();
+      if (!deletedIds.includes(s.id)) deletedIds.push(s.id);
+      deletedIds = deletedIds.slice(-300);
       stocks = stocks.filter(x => x.id !== s.id);
       if (!stocks.length) stocks = [newTrade()];
       activeId = null; ensureActive();
       if (!activeId && stocks.length) activeId = stocks[0].id;
       save(); renderAll(); toast(`${s.symbol || 'Trade'} removed`, snap);
+      if (typeof syncWithCloud === 'function' && sbSession && sbUser) { clearTimeout(cloudSyncTimer); syncWithCloud(false); }
     }
     function selectStock(id) { activeId = id; save(); renderAll(); }
 
@@ -4082,7 +4086,10 @@ ${body}
         const prev = map.get(String(t.id));
         if (!prev || (t.updatedAt || 0) >= (prev.updatedAt || 0)) map.set(String(t.id), t);
       });
-      return [...map.values()];
+      const all = [...map.values()];
+      const isBlank = t => !cleanSym(t.symbol) && !(t.buys || []).some(b => Number(b.qty) > 0 || Number(b.price) > 0) && !(t.sells || []).some(s => Number(s.qty) > 0 || Number(s.price) > 0);
+      const nonBlank = all.filter(t => !isBlank(t));
+      return nonBlank.length ? nonBlank : all;
     }
     async function syncWithCloud(interactive = false) {
       const { url, key } = getSbCfg();
@@ -4099,6 +4106,7 @@ ${body}
         const mergedTrades = cleanStocks(mergeCloudTrades(stocks, remote?.trades || [], mergedTombstones));
         deletedIds = mergedTombstones;
         if (mergedTrades.length) stocks = mergedTrades;
+        if (!stocks.some(s => s.id === activeId)) activeId = stocks[0]?.id || null;
         localStorage.setItem(KEY, JSON.stringify({ v: 2, stocks, rates, range, theme, activeId, liveMode, customProxy, activeBroker, skillMode, deletedIds }));
         await fetch(`${url}/rest/v1/user_profiles`, {
           method: 'POST',
