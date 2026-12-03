@@ -251,6 +251,10 @@
       const cfg = getCfg();
       if (cfg.url) { document.getElementById('sbUrlIn').value = cfg.url; if (SUPABASE_CFG.url) document.getElementById('sbUrlIn').style.display = 'none'; }
       if (cfg.key) { document.getElementById('sbKeyIn').value = cfg.key; if (SUPABASE_CFG.anonKey) document.getElementById('sbKeyIn').style.display = 'none'; }
+      const qParams = new URLSearchParams(location.search);
+      const hParams = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+      const errDesc = qParams.get('error_description') || hParams.get('error_description');
+      if (errDesc) { document.getElementById('gateStatus').textContent = 'Sign-in error: ' + errDesc; history.replaceState(null, '', location.pathname); }
       session = readHashSession() || JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
       if (session && session.access_token) loadOverview();
     })();

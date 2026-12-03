@@ -3536,14 +3536,18 @@ ${body}
     }
     async function initCloudAuth() {
       const { url, key } = getSbCfg();
-      if (location.hash && location.hash.includes('access_token=')) {
-        const p = new URLSearchParams(location.hash.slice(1));
-        const access_token = p.get('access_token');
-        if (access_token) {
-          sbSession = { access_token, refresh_token: p.get('refresh_token') || '' };
-          localStorage.setItem(SB_SESSION_KEY, JSON.stringify(sbSession));
-          history.replaceState(null, '', location.pathname);
-        }
+      const qParams = new URLSearchParams(location.search);
+      const hParams = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+      const errDesc = qParams.get('error_description') || hParams.get('error_description');
+      if (errDesc) {
+        history.replaceState(null, '', location.pathname);
+        toast('Sign-in error: ' + errDesc);
+      }
+      if (hParams.get('access_token')) {
+        const access_token = hParams.get('access_token');
+        sbSession = { access_token, refresh_token: hParams.get('refresh_token') || '' };
+        localStorage.setItem(SB_SESSION_KEY, JSON.stringify(sbSession));
+        history.replaceState(null, '', location.pathname);
       } else {
         try { sbSession = JSON.parse(localStorage.getItem(SB_SESSION_KEY) || 'null'); } catch { sbSession = null; }
       }
@@ -3553,12 +3557,15 @@ ${body}
         if (r.ok) {
           sbUser = await r.json();
           renderAuthModalState();
+          if (hParams.get('access_token')) toast('Signed in as ' + (sbUser.email || 'user') + '!');
           syncWithCloud(false);
         } else {
+          const errTxt = await r.text().catch(() => '');
           localStorage.removeItem(SB_SESSION_KEY); sbSession = null; sbUser = null;
           renderAuthModalState();
+          if (hParams.get('access_token')) toast('Auth check failed (' + r.status + '). ' + errTxt.slice(0, 80));
         }
-      } catch { renderAuthModalState(); }
+      } catch (e) { renderAuthModalState(); }
     }
     async function submitFeedback() {
       const msg = ($('fbMsg').value || '').trim();
