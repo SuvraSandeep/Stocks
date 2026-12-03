@@ -3440,8 +3440,20 @@ ${body}
       const loggedIn = !!(sbSession && sbUser);
       $('authLoggedOutView').style.display = loggedIn ? 'none' : 'block';
       $('authLoggedInView').style.display = loggedIn ? 'block' : 'none';
-      $('authBtn').textContent = loggedIn ? '☁ Synced' : 'Sign In';
-      if (loggedIn) $('authUserEmail').textContent = sbUser.email || 'Signed-in User';
+      const btn = $('authBtn');
+      if (loggedIn) {
+        const shortName = (sbUser.email || 'Account').split('@')[0].slice(0, 14);
+        btn.textContent = `● ${shortName} ▾`;
+        btn.style.borderColor = 'rgba(16,185,129,0.55)';
+        btn.style.color = 'var(--green)';
+        btn.title = `Signed in as ${sbUser.email} — click for Sync, Switch ID, or Log Out`;
+        $('authUserEmail').textContent = sbUser.email || 'Signed-in User';
+      } else {
+        btn.textContent = 'Sign In';
+        btn.style.borderColor = '';
+        btn.style.color = '';
+        btn.title = 'Optional cloud sync across devices';
+      }
     }
     function signInWithGoogle() {
       const { url } = getSbCfg();
