@@ -2832,6 +2832,7 @@ ${body}
     let gChartView = 'CANDLE', gSubTab = 'CHART', gPrevClose = 0, gRegime = 'Bullish Drift', gRegimeLeft = 14, gNewsFeed = [];
     let gBullDeck = [], gBearDeck = [];
     let gAnimMin = null, gAnimMax = null, gRafId = null, gHoverIdx = -1, gHoverY = -1, gSubTick = 0, gLastTickP = 0, gLastBonusAt = 0;
+    let gPositions = {};
     const GAME_SAVE_KEY = 'jmk_game_v1', BONUS_COOLDOWN_MS = 5 * 3600 * 1000;
 
     function loadGameSave() {
@@ -2844,14 +2845,20 @@ ${body}
           if (Number.isFinite(d.wins)) gWins = d.wins;
           if (Number.isFinite(d.losses)) gLosses = d.losses;
           if (Number.isFinite(d.lastBonusAt)) gLastBonusAt = d.lastBonusAt;
+          if (d.ticker && SIM_STOCKS[d.ticker]) gTicker = d.ticker;
+          if (d.positions && typeof d.positions === 'object') gPositions = d.positions;
+          if (Array.isArray(d.orderLog)) gOrderLog = d.orderLog.slice(0, 10);
         }
       } catch (e) {}
     }
     function saveGameProgress() {
       try {
+        if (gQty > 0) gPositions[gTicker] = { qty: gQty, avg: gAvg, entryDate: gEntryDate };
+        else delete gPositions[gTicker];
         localStorage.setItem(GAME_SAVE_KEY, JSON.stringify({
           cash: gCash, realNet: gRealNet, feesPaid: gFeesPaid,
-          wins: gWins, losses: gLosses, lastBonusAt: gLastBonusAt
+          wins: gWins, losses: gLosses, lastBonusAt: gLastBonusAt,
+          ticker: gTicker, positions: gPositions, orderLog: gOrderLog.slice(0, 10)
         }));
       } catch (e) {}
     }
@@ -3070,7 +3077,8 @@ ${body}
       if (!gInited) {
         gInited = true;
         loadGameSave();
-        pickSimStock('NIFTY-SIM');
+        pickSimStock(gTicker || 'NIFTY-SIM');
+        renderOrderLog();
         refreshBonusUI();
         window.addEventListener('resize', () => { if ($('paneGame').classList.contains('active')) drawGameCandles(); });
         const cvs = $('gChartCanvas');
@@ -3105,7 +3113,11 @@ ${body}
       gTicker = sym;
       const spec = SIM_STOCKS[sym] || SIM_STOCKS['NIFTY-SIM'];
       gTitle = sym;
-      gQty = 0; gAvg = 0; gMarkers = []; gNewsFeed = [];
+      const savedPos = gPositions[sym];
+      gQty = savedPos?.qty || 0;
+      gAvg = savedPos?.avg || 0;
+      gEntryDate = savedPos?.entryDate || '';
+      gMarkers = []; gNewsFeed = [];
       gAnimMin = null; gAnimMax = null; gSubTick = 0; gHoverIdx = -1; gLastTickP = 0;
       gBullDeck = shuffleArr(spec.bull);
       gBearDeck = shuffleArr(spec.bear);
@@ -3456,10 +3468,9 @@ ${body}
       }
       el.textContent = msg;
     }
-    function pushOrderLog(side, sym, qty, price, note) {
-      gOrderLog.unshift({ side, sym, qty, price, note, time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) });
+    function renderOrderLog() {
       const wrap = $('gOrderBookWrap'), box = $('gOrderBook');
-      if (!wrap || !box) return;
+      if (!wrap || !box || !gOrderLog.length) return;
       wrap.style.display = 'block';
       box.innerHTML = gOrderLog.slice(0, 4).map(o =>
         `<div style="display:flex; justify-content:space-between; gap:6px;">
@@ -3467,6 +3478,10 @@ ${body}
           <span class="muted-note">${esc(o.note)}</span>
         </div>`
       ).join('');
+    }
+    function pushOrderLog(side, sym, qty, price, note) {
+      gOrderLog.unshift({ side, sym, qty, price, note, time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) });
+      renderOrderLog();
     }
 
     function gameBuy() {
@@ -3520,7 +3535,9 @@ ${body}
     }
     function resetGameSession() {
       if (gAuto) toggleGameAuto(0);
-      gCash = 1000000; gQty = 0; gAvg = 0; gFeesPaid = 0; gRealNet = 0; gWins = 0; gLosses = 0;
+      gCash = 1000000; gQty = 0; gAvg = 0; gFeesPaid = 0; gRealNet = 0; gWins = 0; gLosses = 0; gPositions = {}; gOrderLog = [];
+      if ($('gOrderBookWrap')) $('gOrderBookWrap').style.display = 'none';
+      if ($('gOrderStatus')) $('gOrderStatus').style.display = 'none';
       saveGameProgress();
       pickSimStock(gTicker);
     }
