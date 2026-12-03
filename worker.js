@@ -135,8 +135,8 @@ export default {
           body: JSON.stringify({ user_id: userId, user_email: userEmail, category, mood, message, status: 'OPEN' })
         });
         if (!res.ok) {
-          const detail = await res.text().catch(() => '');
-          return jsonResp({ error: `Failed to save feedback (${res.status}): ${detail.slice(0, 180)}` }, 502);
+          console.error('Feedback insert failed:', res.status, await res.text().catch(() => ''));
+          return jsonResp({ error: 'Could not send feedback right now — please try again shortly.' }, 502);
         }
         return jsonResp({ ok: true });
       } catch (err) {
