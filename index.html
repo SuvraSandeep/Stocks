@@ -542,7 +542,7 @@
                 <input type="date" id="sSellDate" onchange="syncFromSimple()" /></div>
               <div class="field">
                 <label for="sQty">Quantity bought</label>
-                <input type="number" inputmode="numeric" id="sQty" step="1" min="0" placeholder="100" oninput="syncFromSimple()" />
+                <input type="number" inputmode="numeric" id="sQty" step="1" min="0" placeholder="Enter qty (e.g. 100)" oninput="syncFromSimple()" />
                 <div class="qty-chips">
                   <button class="qty-chip" type="button" onclick="bumpSimpleQty(10)">+10</button>
                   <button class="qty-chip" type="button" onclick="bumpSimpleQty(25)">+25</button>
@@ -592,21 +592,34 @@
             </div>
           </div>
 
-          <!-- Open position -->
-          <div class="sim-box" id="simBox" style="display:none;">
-            <div class="sim-title">Still holding <strong id="simOpenQty" style="color:var(--accent);">0</strong> — check exit at:</div>
-            <div class="field">
-              <label for="cmpInput">Current / Target Price (₹)</label>
+          <!-- Open position: Sell Now vs Wait Simulator -->
+          <div class="sim-box" id="simBox" style="display:none; grid-template-columns:1fr; gap:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+              <div class="sim-title" style="margin:0;">Should You Sell Now or Wait? <strong id="simOpenQty" style="color:var(--accent);">0</strong></div>
+              <button class="mini-btn" id="cmpLiveBtn" type="button" onclick="fetchCurrentQuote(true, true)" title="Fetch live market price">↻ Fetch Live Price</button>
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="cmpInput">Test Exit / Target Price (₹)</label>
               <div class="cmp-row">
                 <input type="number" inputmode="decimal" id="cmpInput" step="0.05" min="0" oninput="onCmpInput(this)" />
-                <button class="mini-btn" id="cmpLiveBtn" type="button" onclick="fetchCurrentQuote(true, true)" title="Fetch live CMP">↻</button>
+              </div>
+              <div class="qty-chips" style="margin-top:6px;">
+                <button class="qty-chip" type="button" onclick="setSimTarget('LIVE')">Live CMP</button>
+                <button class="qty-chip" type="button" onclick="setSimTarget('BE')">⚖️ Breakeven</button>
+                <button class="qty-chip" type="button" onclick="setSimTarget(1)">+1%</button>
+                <button class="qty-chip" type="button" onclick="setSimTarget(2)">+2%</button>
+                <button class="qty-chip" type="button" onclick="setSimTarget(5)">+5%</button>
+                <button class="qty-chip" type="button" onclick="setSimTarget(10)">+10%</button>
               </div>
             </div>
-            <div class="field" id="fExitDate">
-              <label for="exitDateInput">Planned sell date</label>
-              <input type="date" id="exitDateInput" onchange="onExitDate(this.value)" />
+            <div id="sellNowVsWait" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"></div>
+            <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
+              <div class="field" id="fExitDate" style="flex:1; min-width:140px; margin:0;">
+                <label for="exitDateInput">Planned sell date</label>
+                <input type="date" id="exitDateInput" onchange="onExitDate(this.value)" />
+              </div>
+              <button class="sim-btn" style="flex:1; min-width:140px;" onclick="bookFullExit()" title="Saves as a real sell entry">✓ Book this sell</button>
             </div>
-            <button class="sim-btn" onclick="bookFullExit()" title="Saves as a real sell entry">Book this sell</button>
           </div>
           <div class="muted-note" id="simHint" style="display:none;">Projected result assumes unsold shares are sold at this price.</div>
 
@@ -2266,7 +2279,33 @@
       $('simBox').style.display = open ? 'grid' : 'none';
       $('simHint').style.display = open ? 'block' : 'none';
       $('cmpInput').placeholder = m.avgBuy ? m.avgBuy.toFixed(2) : 'CMP';
-      set('simOpenQty', `${qtyFmt(m.openQty)} qty`);
+      set('simOpenQty', `(${qtyFmt(m.openQty)} qty open)`);
+
+      const snwEl = $('sellNowVsWait');
+      if (open && snwEl) {
+        const exch = $('liveExchSel').value || s.buys[0]?.exch || 'NSE';
+        const qLive = s.symbol ? quoteCache[quoteKey(s.symbol, exch)] : null;
+        const liveP = qLive?.price > 0 ? r2(qLive.price) : 0;
+        const tgtP = m.cmp;
+        const tgtNet = m.net;
+        const liveNet = liveP > 0 ? m.netAt(liveP) : null;
+        const diffHtml = liveP > 0
+          ? `<div style="font-size:11px; margin-top:4px; color:var(--muted);">vs Live: <strong class="${cls(tgtNet - liveNet)}">${sgn(tgtNet - liveNet)}</strong></div>`
+          : `<div style="font-size:11px; margin-top:4px; color:var(--muted);">${tgtP >= m.breakeven ? '✅ Above breakeven' : '⏳ Below breakeven (' + money(m.breakeven) + ')'}</div>`;
+        snwEl.innerHTML = `
+          <div style="background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:9px 10px;">
+            <div style="font-size:11px; color:var(--muted); font-weight:700; text-transform:uppercase;">Sell Now (Live)</div>
+            ${liveP > 0
+              ? `<div style="font-size:12px; margin-top:2px;">@ ${money(liveP)}</div><div class="${cls(liveNet)}" style="font-size:16px; font-weight:900; margin-top:2px;">${sgn(liveNet)}</div><div style="font-size:11px; color:var(--muted); margin-top:2px;">${liveNet >= 0 ? '✅ Sellable in green' : '⏳ Wait for ' + money(m.breakeven)}</div>`
+              : `<div style="font-size:12px; color:var(--muted); margin-top:4px;">Tap <strong>↻ Fetch Live Price</strong> to see live exit P&amp;L.</div>`}
+          </div>
+          <div style="background:var(--panel); border:1px solid rgba(59,130,246,0.45); border-radius:10px; padding:9px 10px;">
+            <div style="font-size:11px; color:var(--accent); font-weight:700; text-transform:uppercase;">If Hits Target</div>
+            <div style="font-size:12px; margin-top:2px;">@ ${money(tgtP)}</div>
+            <div class="${cls(tgtNet)}" style="font-size:16px; font-weight:900; margin-top:2px;">${sgn(tgtNet)}</div>
+            ${diffHtml}
+          </div>`;
+      }
 
       set('pBuyQty', `${qtyFmt(m.totBuyQty)} qty`); set('pAvgBuy', money(m.avgBuy)); set('pBuyVal', money(m.totBuyVal, 0));
       set('pSellQty', `${qtyFmt(m.totSellQty)} qty`); set('pAvgSell', money(m.avgSell)); set('pOpenQty', `${qtyFmt(m.openQty)} qty`);
@@ -2364,6 +2403,23 @@
       set('stickyBe', m.status === 'EMPTY' ? 'Breakeven: —' : `Breakeven: ${money(m.breakeven)} • Fees: ${money(m.totalFees)}`);
     }
 
+    function setSimTarget(mode) {
+      const s = cur(); if (!s) return;
+      const m = calcMetrics(s);
+      if (mode === 'LIVE') { fetchCurrentQuote(true, true); return; }
+      let p = m.cmp || m.avgBuy;
+      if (mode === 'BE') p = r2(m.breakeven + 0.01);
+      else if (typeof mode === 'number') {
+        const exch = $('liveExchSel').value || s.buys[0]?.exch || 'NSE';
+        const base = quoteCache[quoteKey(s.symbol, exch)]?.price || m.avgBuy;
+        p = r2(base * (1 + mode / 100));
+      }
+      if (p > 0) {
+        s.cmp = p;
+        $('cmpInput').value = p;
+        save(); renderLite();
+      }
+    }
     function copySummary() {
       const s = cur(); if (!s) return;
       const m = calcMetrics(s);
