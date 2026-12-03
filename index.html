@@ -751,11 +751,11 @@
     <section id="paneGame" class="view-pane">
       <div class="hero">
         <div>
-          <h1>JebBachao Arena — Live Market Paper Trading</h1>
-          <p>Trade ₹10,00,000 virtual cash on real <strong>NSE/BSE candles</strong>. Watch your <strong>Gross P&amp;L</strong> fight real brokerage, STT, DP &amp; 18% GST in real time.</p>
+          <h1>JebBachao Arena — 100% Offline Market Simulator</h1>
+          <p>Trade ₹10,00,000 virtual cash on realistic, randomly generated <strong>Indian market candles &amp; breaking news</strong> — zero API calls, real brokerage, STT, DP &amp; 18% GST.</p>
         </div>
         <div class="hero-badges">
-          <span class="h-badge" id="gSourceBadge">Loading market feed…</span>
+          <span class="h-badge" id="gSourceBadge">● 100% Offline Sim (0 API calls)</span>
           <span class="h-badge" id="gWalletBadge" style="color:var(--green); border-color:rgba(16,185,129,0.4);">Cash: ₹10,00,000</span>
         </div>
       </div>
@@ -764,54 +764,72 @@
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
             <div class="app-pills" id="gQuickPills" style="margin:0;">
-              <button type="button" class="app-pill active" onclick="pickGameQuick('^NSEI','NIFTY 50',this)">NIFTY 50</button>
-              <button type="button" class="app-pill" onclick="pickGameQuick('^NSEBANK','BANK NIFTY',this)">BANK NIFTY</button>
-              <button type="button" class="app-pill" onclick="pickGameQuick('RELIANCE.NS','RELIANCE',this)">RELIANCE</button>
-              <button type="button" class="app-pill" onclick="pickGameQuick('TATASTEEL.NS','TATASTEEL',this)">TATASTEEL</button>
-              <button type="button" class="app-pill" onclick="pickGameQuick('ZOMATO.NS','ZOMATO',this)">ZOMATO</button>
+              <button type="button" class="app-pill active" onclick="pickSimStock('NIFTY-SIM',this)">NIFTY-SIM</button>
+              <button type="button" class="app-pill" onclick="pickSimStock('CHAIWALA',this)">CHAIWALA</button>
+              <button type="button" class="app-pill" onclick="pickSimStock('BHARATCHIP',this)">BHARATCHIP</button>
+              <button type="button" class="app-pill" onclick="pickSimStock('DESIEV',this)">DESIEV</button>
+              <button type="button" class="app-pill" onclick="pickSimStock('MUMBANK',this)">MUMBANK</button>
+              <button type="button" class="app-pill" onclick="pickSimStock('MASALATECH',this)">MASALATECH</button>
+            </div>
+            <button class="mini-btn" type="button" onclick="resetGameSession()">↻ Reset ₹10L</button>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <div class="skill-pill" style="margin:0;" role="group" aria-label="Game sub-view">
+                <button type="button" class="skill-btn active" id="gSubChartBtn" onclick="setGameSubTab('CHART')">📊 Chart</button>
+                <button type="button" class="skill-btn" id="gSubNewsBtn" onclick="setGameSubTab('NEWS')">📰 News (<span id="gNewsCount">0</span>)</button>
+              </div>
+              <div class="skill-pill" style="margin:0;" role="group" aria-label="Chart view type">
+                <button type="button" class="skill-btn active" id="gViewCandleBtn" onclick="setGameChartView('CANDLE')">Candles</button>
+                <button type="button" class="skill-btn" id="gViewHABtn" onclick="setGameChartView('HA')">Heikin-Ashi</button>
+                <button type="button" class="skill-btn" id="gViewLineBtn" onclick="setGameChartView('LINE')">Line</button>
+              </div>
             </div>
             <div style="display:flex; gap:6px; align-items:center;">
-              <div class="skill-pill" style="margin:0;" role="group" aria-label="Game feed mode">
-                <button type="button" class="skill-btn active" id="gModeLiveBtn" onclick="setGamePlayMode('LIVE')">● Live</button>
-                <button type="button" class="skill-btn" id="gModeReplayBtn" onclick="setGamePlayMode('REPLAY')">▶ Replay</button>
-              </div>
-              <button class="mini-btn" type="button" onclick="resetGameSession()">↻ Reset ₹10L</button>
+              <label for="gZoomSel" class="muted-note" style="margin:0;">Zoom:</label>
+              <select id="gZoomSel" onchange="drawGameCandles()" style="background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px;font-size:12px;">
+                <option value="25">25</option>
+                <option value="45" selected>45</option>
+                <option value="75">75</option>
+              </select>
             </div>
           </div>
 
-          <div class="stock-wrap" style="margin-bottom:10px;">
-            <input id="gSearchInput" maxlength="24" autocomplete="off" placeholder="Search any NSE/BSE stock or index (e.g. INFY, HAL, TATAMOTORS)…" onkeydown="if(event.key==='Enter'){event.preventDefault();searchGameStock();}" />
-            <button class="search-btn" type="button" onclick="searchGameStock()" title="Search &amp; load real candles">🔍</button>
-            <div class="search-drop" id="gSearchDrop"></div>
-          </div>
-
-          <div class="live-box" style="margin-bottom:10px; padding:12px;">
+          <div id="gChartPanel" class="live-box" style="margin-bottom:10px; padding:12px;">
             <div style="display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
               <div>
-                <strong id="gSymTitle" style="font-size:16px;">NIFTY 50</strong>
+                <strong id="gSymTitle" style="font-size:16px;">NIFTY-SIM</strong>
+                <span class="muted-note" id="gSymSub" style="margin-left:6px;">Nifty 50 Sim Index</span>
                 <span id="gLivePrice" style="font-size:20px; font-weight:900; margin-left:8px;">—</span>
                 <span id="gChgBadge" style="font-size:12.5px; font-weight:700; margin-left:6px;"></span>
               </div>
-              <div class="muted-note" id="gCandleProg">Candle 0 / 0 · 5m</div>
+              <div class="muted-note" id="gCandleProg">Candle 0 · Regime: —</div>
             </div>
             <canvas id="gChartCanvas" style="width:100%; height:270px; display:block; border-radius:10px; background:var(--bg); border:1px solid var(--border);"></canvas>
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:10px;">
-              <div id="gReplayCtrls" style="display:none; gap:6px; flex-wrap:wrap;">
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
                 <button type="button" class="mini-btn" onclick="gameNextCandle()">⏭ Next Candle</button>
-                <button type="button" class="mini-btn" id="gAutoBtn" onclick="toggleGameAuto()">▶ Live Play (1s)</button>
-              </div>
-              <div id="gLiveCtrls" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-                <button type="button" class="mini-btn" onclick="pollGameLivePrice(true)">↻ Refresh Tick</button>
-                <span class="muted-note" id="gLiveTickTime">Auto-updating every 10s</span>
+                <button type="button" class="mini-btn" id="gAutoBtn" onclick="toggleGameAuto(1000)">▶ Play (1x)</button>
+                <button type="button" class="mini-btn" id="gFastBtn" onclick="toggleGameAuto(400)">⏩ Fast (2x)</button>
               </div>
               <div style="font-size:11.5px; color:var(--muted); display:flex; gap:10px; flex-wrap:wrap;">
                 <span><span style="color:#3b82f6;">---</span> Avg Buy</span>
-                <span><span style="color:#f59e0b;">---</span> Breakeven (incl. fees)</span>
+                <span><span style="color:#f59e0b;">---</span> Breakeven</span>
+                <span>📰 News Shock</span>
               </div>
             </div>
           </div>
 
-          <div class="witty-badge" id="gNarrator" style="display:block; margin-bottom:0;">👋 Pick a stock above, click <strong>Buy</strong>, then hit <strong>▶ Live Play</strong> to watch candles &amp; fees battle in real time!</div>
+          <div id="gNewsPanel" class="live-box" style="display:none; margin-bottom:10px; padding:12px; max-height:365px; overflow-y:auto;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <strong style="font-size:14px;">📰 Live Market News — <span id="gNewsSym">NIFTY-SIM</span></strong>
+              <span class="muted-note">Matches big candle moves in real time</span>
+            </div>
+            <div id="gNewsList" style="display:flex; flex-direction:column; gap:8px;"></div>
+          </div>
+
+          <div class="witty-badge" id="gNarrator" style="display:block; margin-bottom:0;">👋 Pick a stock above, click <strong>▲ BUY</strong>, then hit <strong>▶ Play</strong> to trade random market regimes &amp; breaking news!</div>
         </div>
 
         <!-- Order Terminal + Scorecard + Chai-Pani QR -->
@@ -2791,184 +2809,274 @@ ${body}
       return prefix ? `${prefix} — ${line}` : line;
     }
 
-    let gInited = false, gTicker = '^NSEI', gTitle = 'NIFTY 50', gAllCandles = [], gVisCount = 0;
-    let gCash = 1000000, gQty = 0, gAvg = 0, gFeesPaid = 0, gRealNet = 0, gWins = 0, gLosses = 0, gAuto = null, gEntryDate = '', gMarkers = [];
-    let gPlayMode = 'LIVE', gLivePoll = null, gPrevClose = 0;
+    let gInited = false, gTicker = 'NIFTY-SIM', gTitle = 'NIFTY-SIM', gAllCandles = [], gVisCount = 0;
+    let gCash = 1000000, gQty = 0, gAvg = 0, gFeesPaid = 0, gRealNet = 0, gWins = 0, gLosses = 0, gAuto = null, gAutoMs = 0, gEntryDate = '', gMarkers = [];
+    let gChartView = 'CANDLE', gSubTab = 'CHART', gPrevClose = 0, gRegime = 'Bullish Drift', gRegimeLeft = 14, gNewsFeed = [];
+    let gBullDeck = [], gBearDeck = [];
 
-    function setGamePlayMode(mode) {
-      gPlayMode = mode;
-      $('gModeLiveBtn').classList.toggle('active', mode === 'LIVE');
-      $('gModeReplayBtn').classList.toggle('active', mode === 'REPLAY');
-      $('gLiveCtrls').style.display = mode === 'LIVE' ? 'flex' : 'none';
-      $('gReplayCtrls').style.display = mode === 'REPLAY' ? 'flex' : 'none';
-      if (mode === 'LIVE') {
-        if (gAuto) toggleGameAuto();
-        gVisCount = gAllCandles.length;
-        startGameLivePoll();
-        pollGameLivePrice(true);
-      } else {
-        stopGameLivePoll();
-        gVisCount = Math.min(30, gAllCandles.length);
-        updateGameScreen(`Replay mode: step through ${gTitle} candles at your own pace!`);
+    const SIM_STOCKS = {
+      'NIFTY-SIM': { name: 'Nifty 50 Sim Index', base: 24250, vol: 0.0024, bull: [
+        'FIIs net buy ?3,400 Cr in index heavyweights; breadth turns strongly positive',
+        'RBI signals steady liquidity stance; banking & IT lift Nifty-Sim',
+        'GST collections hit monthly high; broad market rally accelerates',
+        'Global cues turn green after softer US inflation print',
+        'Auto & capital goods surge on strong monthly dispatch numbers',
+        'Short-covering wave sweeps index futures near intraday resistance',
+        'Domestic mutual fund SIP inflows hit fresh all-time record',
+        'Crude oil cools 2.4%, easing India macro import worries'
+      ], bear: [
+        'FIIs dump ?4,100 Cr in cash market; heavyweights drag index lower',
+        'Global bond yields spike, triggering risk-off selling across Asian markets',
+        'Crude oil jumps 3.5% on supply fears; rupee weakens slightly',
+        'Profit-booking hits high-beta midcaps after 5-day winning streak',
+        'Monthly expiry volatility triggers sharp institutional hedging',
+        'Weak European opening sparks sudden afternoon index sell-off',
+        'SEBI tightens derivative margin norms; speculative volumes cool off',
+        'IT & pharma slip on cautious overseas client spending commentary'
+      ]},
+      'CHAIWALA': { name: 'ChaiWala Retail Ltd', base: 185, vol: 0.0068, bull: [
+        'ChaiWala Retail Q3 same-store sales jump 26% YoY; brokerages hike target',
+        'ChaiWala signs 180-kiosk metro & airport expansion deal across 9 cities',
+        'Celebrity investor picks up 1.8% stake in ChaiWala via bulk deal',
+        'ChaiWala launches ?20 ready-to-drink cold brew, trending #1 on social media',
+        'Operating margin expands 210 bps on lower milk & sugar procurement costs',
+        'Management guides for debt-free balance sheet two quarters ahead of plan',
+        'Festival footfall surges 38% across Tier-2 ChaiWala outlets',
+        'Mutual fund house increases stake in ChaiWala for 3rd straight month'
+      ], bear: [
+        'ChaiWala CFO resigns citing personal reasons; street turns nervous',
+        'Food safety inspection flags 4 franchise outlets; stock faces knee-jerk selling',
+        'Milk & packaging inflation squeezes ChaiWala Q3 gross margin by 140 bps',
+        'Promoter pledges 4% shares for working capital; retail panic ensues',
+        'Rival cafe chain launches aggressive ?15 price war in metro hubs',
+        'Block deal of 45 lakh shares hits screen at 3% discount to CMP',
+        'Monsoon delays slow outdoor kiosk footfalls in western region',
+        'Short sellers target high P/E multiple after sharp 3-week rally'
+      ]},
+      'BHARATCHIP': { name: 'BharatChip Semiconductors', base: 1420, vol: 0.0055, bull: [
+        'BharatChip wins ?4,800 Cr defense & EV microcontroller supply contract',
+        'Cabinet clears ?2,200 Cr fab PLI tranche for BharatChip?s Gujarat plant',
+        'BharatChip signs 5-year wafer packaging pact with global Tier-1 automaker',
+        'Quarterly revenue jumps 41% YoY as export orders double',
+        'BharatChip unveils indigenous 28nm power-management chip ahead of schedule',
+        'Foreign tech fund initiates coverage with Strong Buy and 25% upside',
+        'Zero-defect audit passed for European aerospace chip client',
+        'Order book crosses ?14,000 Cr, giving 3-year revenue visibility'
+      ], bear: [
+        'BharatChip warns of 6-week fab tool delivery delay from overseas vendor',
+        'Global chipmaker cuts memory pricing, pressuring sector valuations',
+        'High-voltage substation outage halts cleanroom line for 18 hours',
+        'Key European auto client trims Q4 chip off-take forecast by 12%',
+        'R&D expenses spike 35%, dragging quarterly net profit below consensus',
+        'Early VC backer offloads 2.5% equity in morning block trade',
+        'Customs clearance bottleneck delays specialty silicon gas shipment',
+        'Analyst downgrades BharatChip to Neutral citing stretched 68x P/E'
+      ]},
+      'DESIEV': { name: 'DesiEV Motors Ltd', base: 890, vol: 0.0058, bull: [
+        'DesiEV monthly e-scooter & e-SUV bookings cross 42,000 units',
+        'Lithium carbonate prices fall 11%, boosting DesiEV battery pack margins',
+        'DesiEV opens 1,000th fast-charging hub on national highway corridor',
+        'State transport body awards ?1,900 Cr electric bus order to DesiEV',
+        'DesiEV launches 450 km range family EV at aggressive ?10.99L price',
+        'Export pilot to Southeast Asia receives 8,000 pre-orders in 48 hours',
+        'Warranty claim ratio drops to industry-low 0.6% in Q3 audit',
+        'Brokerage upgrades DesiEV citing break-even EBITDA milestone'
+      ], bear: [
+        'DesiEV recalls 4,200 scooters over charger firmware overheating glitch',
+        'Subsidy revision rumours spark sharp sell-off in EV two-wheeler stocks',
+        'Battery cell import duty hike threatens near-term vehicle margins',
+        'Dealer inventory rises to 48 days amid slower urban showroom inquiries',
+        'Competitor undercuts DesiEV flagship model by ?45,000',
+        'Port strike delays imported motor magnets by 2 weeks',
+        'Viral social-media breakdown video triggers intraday panic selling',
+        'Quarterly cash burn comes in higher than street estimates'
+      ]},
+      'MUMBANK': { name: 'MumBank Finserv', base: 1760, vol: 0.0032, bull: [
+        'MumBank Q3 net profit rises 21% YoY; Gross NPA improves to 1.18%',
+        'CASA deposit ratio climbs to 44.5%, beating large-bank peers',
+        'RBI lifts digital-onboarding restriction; credit card issuance resumes',
+        'MumBank announces ?3,500 Cr share buyback at 12% premium',
+        'MSME loan book grows 28% YoY with steady credit cost',
+        'Global rating agency upgrades MumBank outlook to Positive',
+        'Treasury gains boost non-interest income by 19% this quarter',
+        'Board approves 1:1 bonus issue alongside interim dividend'
+      ], bear: [
+        'MumBank slips after microfinance portfolio shows slight stress uptick',
+        'Deposit growth lags credit growth, compressing NIM by 12 bps',
+        'RBI imposes ?1.8 Cr compliance penalty for KYC reporting delay',
+        'Higher treasury bond yields trigger mark-to-market hit on AFS book',
+        'Senior retail-lending head exits to join rival private bank',
+        'Unsecured personal loan delinquencies tick up 18 bps QoQ',
+        'FIIs pare banking exposure ahead of central bank policy meet',
+        'Fee income misses street estimate due to slower card spends'
+      ]},
+      'MASALATECH': { name: 'MasalaTech Cloud', base: 3150, vol: 0.0046, bull: [
+        'MasalaTech bags $420M multi-year AI cloud migration deal from US retailer',
+        'Attrition drops to 11.4% while utilization hits multi-year high of 86%',
+        'MasalaTech raises FY constant-currency revenue guidance to 11?13%',
+        'GenAI copilot suite crosses 120 enterprise paying clients',
+        'Strong free-cash-flow conversion enables 85% dividend payout',
+        'European banking giant expands MasalaTech engineering hub in Pune',
+        'EBIT margin beats estimates by 90 bps on rupee tailwind',
+        'Inclusion in global tech momentum index triggers passive inflows'
+      ], bear: [
+        'MasalaTech trims discretionary IT deal pipeline guidance for US BFSI',
+        'Major retail client pauses Phase-2 cloud rollout for budget review',
+        'Wage hike cycle weighs on Q4 operating margin outlook',
+        'Visa fee increase raises onsite staffing cost forecast',
+        'Key European telecom contract renewal delayed by one quarter',
+        'US tech sell-off spills over into Indian IT ADR & local names',
+        'Promoter family trust sells 1.1% stake for philanthropic endowment',
+        'Deal TCV comes in at $280M vs. street expectation of $350M'
+      ]}
+    };
+
+    function shuffleArr(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
       }
-    }
-    function startGameLivePoll() {
-      stopGameLivePoll();
-      if (gPlayMode !== 'LIVE' || !liveMode) return;
-      gLivePoll = setInterval(() => {
-        if (!document.hidden && $('paneGame').classList.contains('active') && gPlayMode === 'LIVE' && liveMode) {
-          pollGameLivePrice(false);
-        }
-      }, 10000);
-    }
-    function stopGameLivePoll() {
-      if (gLivePoll) { clearInterval(gLivePoll); gLivePoll = null; }
-    }
-    async function pollGameLivePrice(manual = false) {
-      if (!liveMode || gPlayMode !== 'LIVE' || !gAllCandles.length) return;
-      try {
-        const data = await fetchViaProxy(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(gTicker)}?interval=1m&range=1d`);
-        const res = data?.chart?.result?.[0];
-        const meta = res?.meta;
-        const q = res?.indicators?.quote?.[0];
-        const liveP = Number(meta?.regularMarketPrice);
-        if (Number(meta?.chartPreviousClose ?? meta?.previousClose) > 0) gPrevClose = Number(meta.chartPreviousClose ?? meta.previousClose);
-        if (q && Array.isArray(q.close) && q.close.length > 5) {
-          const fresh = [];
-          for (let i = 0; i < q.close.length; i++) {
-            if (q.open[i] > 0 && q.high[i] > 0 && q.low[i] > 0 && q.close[i] > 0) {
-              fresh.push({ o: q.open[i], h: q.high[i], l: q.low[i], c: q.close[i] });
-            }
-          }
-          if (fresh.length >= 5) gAllCandles = fresh.slice(-120);
-        }
-        if (Number.isFinite(liveP) && liveP > 0 && gAllCandles.length) {
-          const last = gAllCandles[gAllCandles.length - 1];
-          last.c = liveP;
-          last.h = Math.max(last.h, liveP);
-          last.l = Math.min(last.l, liveP);
-        }
-        gVisCount = gAllCandles.length;
-        set('gSourceBadge', '● Live Market');
-        set('gLiveTickTime', 'Updated ' + new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
-        updateGameScreen(manual ? `Live tick refreshed for ${gTitle}: ${money(gAllCandles[gVisCount - 1].c)}` : '');
-      } catch (e) {
-        if (manual) toast(wittyErr('Live tick fetch paused — retrying in 5s.'));
-      }
+      return a;
     }
 
-    function synthCandles(base = 24000) {
-      const arr = []; let p = base;
-      for (let i = 0; i < 80; i++) {
-        const o = p, step = base * 0.0022;
-        const c = Math.max(10, Math.round((o + (Math.random() - 0.48) * step * 2) * 20) / 20);
-        arr.push({ o, h: Math.max(o, c) + Math.random() * step, l: Math.min(o, c) - Math.random() * step, c });
-        p = c;
+    function drawHeadline(dir) {
+      const spec = SIM_STOCKS[gTicker] || SIM_STOCKS['NIFTY-SIM'];
+      if (dir === 'bull') {
+        if (!gBullDeck.length) gBullDeck = shuffleArr(spec.bull);
+        return gBullDeck.pop();
       }
-      return arr;
+      if (!gBearDeck.length) gBearDeck = shuffleArr(spec.bear);
+      return gBearDeck.pop();
+    }
+
+    function pickRegime() {
+      const regimes = ['Bullish Drift', 'Sideways Chop', 'Bearish Pullback', 'High Volatility'];
+      gRegime = regimes[Math.floor(Math.random() * regimes.length)];
+      gRegimeLeft = 10 + Math.floor(Math.random() * 11);
+    }
+
+    function makeNextSimCandle(prevClose, allowNews = true) {
+      const spec = SIM_STOCKS[gTicker] || SIM_STOCKS['NIFTY-SIM'];
+      if (--gRegimeLeft <= 0) pickRegime();
+      let drift = 0, volMult = 1;
+      if (gRegime === 'Bullish Drift') drift = spec.vol * 0.28;
+      else if (gRegime === 'Bearish Pullback') drift = -spec.vol * 0.28;
+      else if (gRegime === 'High Volatility') volMult = 1.65;
+
+      const dev = (prevClose - spec.base) / spec.base;
+      drift -= dev * 0.04;
+
+      let hadShock = false;
+      let shockPct = 0;
+      if (allowNews && Math.random() < 0.13) {
+        hadShock = true;
+        const bull = Math.random() < (gRegime === 'Bearish Pullback' ? 0.35 : gRegime === 'Bullish Drift' ? 0.65 : 0.5);
+        const mag = spec.vol * (3.0 + Math.random() * 2.6);
+        shockPct = bull ? mag : -mag;
+      }
+
+      const noise = (Math.random() + Math.random() - 1) * spec.vol * volMult * 1.45;
+      const pctMove = drift + noise + shockPct;
+      const o = prevClose;
+      const c = Math.max(5, Math.round(o * (1 + pctMove) * 20) / 20);
+      const wickUp = Math.abs(Math.random() * spec.vol * volMult * o * 0.85);
+      const wickDn = Math.abs(Math.random() * spec.vol * volMult * o * 0.85);
+      const h = Math.max(o, c) + wickUp;
+      const l = Math.max(1, Math.min(o, c) - wickDn);
+      const realPct = ((c - o) / o) * 100;
+
+      let shockNews = null;
+      if (allowNews && (hadShock || Math.abs(realPct) >= 1.15)) {
+        const dir = realPct >= 0 ? 'bull' : 'bear';
+        shockNews = { dir, text: drawHeadline(dir) };
+      }
+
+      const v = Math.round((40 + Math.random() * 60) * (shockNews ? 2.4 : 1) * volMult);
+      return { o, h, l, c, v, pct: realPct, news: shockNews };
     }
 
     function initGameTab() {
       if (!gInited) {
         gInited = true;
-        loadGameChartData('^NSEI', 'NIFTY 50');
+        pickSimStock('NIFTY-SIM');
         window.addEventListener('resize', () => { if ($('paneGame').classList.contains('active')) drawGameCandles(); });
       } else drawGameCandles();
     }
 
-    function pickGameQuick(ticker, label, btn) {
+    function pickSimStock(sym, btn) {
+      if (gAuto) toggleGameAuto(0);
       document.querySelectorAll('#gQuickPills .app-pill').forEach(b => b.classList.remove('active'));
       if (btn) btn.classList.add('active');
-      loadGameChartData(ticker, label);
+      else {
+        const match = [...document.querySelectorAll('#gQuickPills .app-pill')].find(b => b.textContent.trim() === sym);
+        if (match) match.classList.add('active');
+      }
+      gTicker = sym;
+      const spec = SIM_STOCKS[sym] || SIM_STOCKS['NIFTY-SIM'];
+      gTitle = sym;
+      gQty = 0; gAvg = 0; gMarkers = []; gNewsFeed = [];
+      gBullDeck = shuffleArr(spec.bull);
+      gBearDeck = shuffleArr(spec.bear);
+      pickRegime();
+
+      gAllCandles = [];
+      let p = spec.base * (0.97 + Math.random() * 0.06);
+      gPrevClose = p;
+      for (let i = 0; i < 35; i++) {
+        const k = makeNextSimCandle(p, i > 10 && i % 14 === 0);
+        gAllCandles.push(k);
+        if (k.news) gNewsFeed.unshift({ idx: i + 1, pct: k.pct, dir: k.news.dir, text: k.news.text });
+        p = k.c;
+      }
+      gVisCount = gAllCandles.length;
+      set('gSymTitle', sym);
+      set('gSymSub', spec.name);
+      set('gNewsSym', sym);
+      $('gQtyIn').value = p > 15000 ? 2 : p > 2000 ? 10 : p > 500 ? 25 : 100;
+      renderGameNews();
+      updateGameScreen(`Loaded ${sym} (${spec.name}). 100% random offline sim ? click ? BUY or ? Play!`);
+    }
+
+    function setGameSubTab(tab) {
+      gSubTab = tab;
+      $('gSubChartBtn').classList.toggle('active', tab === 'CHART');
+      $('gSubNewsBtn').classList.toggle('active', tab === 'NEWS');
+      $('gChartPanel').style.display = tab === 'CHART' ? 'block' : 'none';
+      $('gNewsPanel').style.display = tab === 'NEWS' ? 'block' : 'none';
+      if (tab === 'CHART') drawGameCandles();
+    }
+
+    function setGameChartView(view) {
+      gChartView = view;
+      $('gViewCandleBtn').classList.toggle('active', view === 'CANDLE');
+      $('gViewHABtn').classList.toggle('active', view === 'HA');
+      $('gViewLineBtn').classList.toggle('active', view === 'LINE');
+      drawGameCandles();
+    }
+
+    function renderGameNews() {
+      set('gNewsCount', gNewsFeed.length);
+      const list = $('gNewsList');
+      if (!list) return;
+      list.innerHTML = gNewsFeed.length ? gNewsFeed.slice(0, 30).map(n => {
+        const badgeCls = n.dir === 'bull' ? 'pos' : 'neg';
+        const arrow = n.dir === 'bull' ? '?' : '?';
+        return `<div style="background:var(--panel); border:1px solid var(--border); border-left:3px solid ${n.dir === 'bull' ? 'var(--green)' : 'var(--red)'}; border-radius:8px; padding:8px 10px;">
+          <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-bottom:3px;">
+            <span>Candle #${n.idx}</span>
+            <strong class="${badgeCls}">${arrow} ${n.pct >= 0 ? '+' : ''}${n.pct.toFixed(2)}%</strong>
+          </div>
+          <div style="font-size:12.5px; font-weight:600;">${esc(n.text)}</div>
+        </div>`;
+      }).join('') : '<div class="muted-note">No breaking news yet ? hit Next Candle or Play!</div>';
     }
 
     function setGameQty(val) {
       if (!gAllCandles.length) return;
       const p = gAllCandles[gVisCount - 1].c;
-      if (val === 'MAX') {
-        const maxQ = Math.max(1, Math.floor((gCash * 0.98) / Math.max(1, p)));
-        $('gQtyIn').value = maxQ;
-      } else {
-        $('gQtyIn').value = val;
-      }
-    }
-
-    async function searchGameStock() {
-      const q = ($('gSearchInput').value || '').trim();
-      const drop = $('gSearchDrop');
-      if (!q) { toast('Type a stock or index name first.'); return; }
-      if (!liveMode) {
-        const sym = cleanSym(q);
-        loadGameChartData(`${sym}.NS`, sym);
-        return;
-      }
-      drop.innerHTML = '<div class="search-msg">Searching stocks &amp; indices…</div>';
-      drop.classList.add('open');
-      try {
-        const data = await fetchViaProxy(`https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=10&newsCount=0`);
-        const list = (data?.quotes || []).filter(x => x.symbol && (x.symbol.endsWith('.NS') || x.symbol.endsWith('.BO') || x.quoteType === 'INDEX')).slice(0, 8);
-        if (!list.length) { drop.innerHTML = `<div class="search-msg">No match for “${esc(q)}”.</div>`; return; }
-        drop.innerHTML = list.map(item => {
-          const sym = item.symbol;
-          const badge = sym.endsWith('.BO') ? 'BSE' : sym.endsWith('.NS') ? 'NSE' : 'INDEX';
-          const label = sym.replace(/\.(NS|BO)$/, '');
-          return `<button type="button" class="search-item" onclick="pickGameSearch('${esc(sym)}','${esc(label)}')">
-            <span><span class="search-sym">${esc(label)}</span> <span class="search-name">${esc(item.shortname || '')}</span></span>
-            <span class="exch-badge">${badge}</span>
-          </button>`;
-        }).join('');
-      } catch (e) {
-        drop.innerHTML = '<div class="search-msg">Live search unavailable — loading offline sim for symbol.</div>';
-        setTimeout(() => { drop.classList.remove('open'); loadGameChartData(`${cleanSym(q)}.NS`, cleanSym(q)); }, 900);
-      }
-    }
-    function pickGameSearch(ticker, label) {
-      $('gSearchDrop').classList.remove('open');
-      document.querySelectorAll('#gQuickPills .app-pill').forEach(b => b.classList.remove('active'));
-      loadGameChartData(ticker, label);
-    }
-
-    async function loadGameChartData(ticker, label) {
-      if (gAuto) toggleGameAuto();
-      gTicker = ticker; gTitle = label || ticker; gQty = 0; gAvg = 0; gMarkers = [];
-      set('gSymTitle', gTitle);
-      set('gSourceBadge', liveMode ? 'Fetching real candles…' : 'Offline Sim');
-      let loaded = [];
-      if (liveMode) {
-        try {
-          const data = await fetchViaProxy(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1m&range=1d`);
-          const res = data?.chart?.result?.[0];
-          const meta = res?.meta;
-          gPrevClose = Number(meta?.chartPreviousClose ?? meta?.previousClose) || 0;
-          const q = res?.indicators?.quote?.[0];
-          if (q && Array.isArray(q.close)) {
-            for (let i = 0; i < q.close.length; i++) {
-              if (q.open[i] > 0 && q.high[i] > 0 && q.low[i] > 0 && q.close[i] > 0) {
-                loaded.push({ o: q.open[i], h: q.high[i], l: q.low[i], c: q.close[i] });
-              }
-            }
-          }
-          const liveP = Number(meta?.regularMarketPrice);
-          if (loaded.length && Number.isFinite(liveP) && liveP > 0) {
-            const last = loaded[loaded.length - 1];
-            last.c = liveP; last.h = Math.max(last.h, liveP); last.l = Math.min(last.l, liveP);
-          }
-        } catch (e) {}
-      }
-      if (loaded.length >= 10) {
-        gAllCandles = loaded.slice(-120);
-        set('gSourceBadge', gPlayMode === 'LIVE' ? '● Live Market' : '5m/1m Replay');
-      } else {
-        const base = ticker === '^NSEI' ? 24180 : ticker === '^NSEBANK' ? 52140 : ticker === '^BSESN' ? 79850 : 1250;
-        gAllCandles = synthCandles(base);
-        gPrevClose = base;
-        set('gSourceBadge', 'Offline Sim');
-      }
-      gVisCount = gPlayMode === 'LIVE' ? gAllCandles.length : Math.min(30, gAllCandles.length);
-      const p = gAllCandles[gVisCount - 1].c;
-      $('gQtyIn').value = p > 15000 ? 2 : p > 2000 ? 10 : 25;
-      if (gPlayMode === 'LIVE') startGameLivePoll();
-      updateGameScreen(`Loaded ${gTitle} (${gPlayMode === 'LIVE' ? 'Live Market' : 'Replay'}). Click ▲ BUY to enter a position!`);
+      if (val === 'MAX') $('gQtyIn').value = Math.max(1, Math.floor((gCash * 0.98) / Math.max(1, p)));
+      else $('gQtyIn').value = val;
     }
 
     function gameBreakevenPrice() {
@@ -2985,6 +3093,18 @@ ${body}
       return hi;
     }
 
+    function toHeikinAshi(arr) {
+      const ha = [];
+      for (let i = 0; i < arr.length; i++) {
+        const k = arr[i];
+        const c = (k.o + k.h + k.l + k.c) / 4;
+        const o = i === 0 ? (k.o + k.c) / 2 : (ha[i - 1].o + ha[i - 1].c) / 2;
+        const h = Math.max(k.h, o, c), l = Math.min(k.l, o, c);
+        ha.push({ ...k, o, h, l, c });
+      }
+      return ha;
+    }
+
     function drawGameCandles() {
       const cvs = $('gChartCanvas'); if (!cvs || !gAllCandles.length) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -2995,9 +3115,11 @@ ${body}
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
 
-      const startIdx = Math.max(0, gVisCount - 38);
-      const slice = gAllCandles.slice(startIdx, gVisCount);
-      const padR = 68, padL = 10, padT = 16, padB = 18;
+      const win = Number($('gZoomSel')?.value) || 45;
+      const startIdx = Math.max(0, gVisCount - win);
+      const rawSlice = gAllCandles.slice(startIdx, gVisCount);
+      const slice = gChartView === 'HA' ? toHeikinAshi(rawSlice) : rawSlice;
+      const padR = 68, padL = 10, padT = 16, padB = 42;
       const plotW = w - padL - padR, plotH = h - padT - padB;
       let min = Math.min(...slice.map(x => x.l)), max = Math.max(...slice.map(x => x.h));
       if (gQty > 0) {
@@ -3008,9 +3130,9 @@ ${body}
       min -= padSpan; max += padSpan;
       const span = max - min;
       const yOf = v => padT + ((max - v) / span) * plotH;
+      const maxVol = Math.max(1, ...rawSlice.map(x => x.v || 50));
 
-      // Subtle horizontal grid + right price axis
-      ctx.strokeStyle = 'rgba(148,163,184,0.14)'; ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(148,163,184,0.13)'; ctx.lineWidth = 1;
       ctx.fillStyle = '#94a3b8'; ctx.font = '11px system-ui'; ctx.textAlign = 'left';
       for (let g = 0; g <= 4; g++) {
         const val = min + (span * g) / 4;
@@ -3019,25 +3141,48 @@ ${body}
         ctx.fillText(val >= 1000 ? Math.round(val).toLocaleString('en-IN') : val.toFixed(1), w - padR + 6, y + 4);
       }
 
-      const stepX = plotW / slice.length, bw = Math.max(4, Math.min(11, stepX * 0.62));
-      slice.forEach((k, i) => {
-        const x = padL + i * stepX + stepX / 2, up = k.c >= k.o;
-        const col = up ? '#10b981' : '#ef4444';
-        ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.moveTo(x, yOf(k.h)); ctx.lineTo(x, yOf(k.l)); ctx.stroke();
-        const top = Math.min(yOf(k.o), yOf(k.c)), bh = Math.max(2.5, Math.abs(yOf(k.o) - yOf(k.c)));
-        ctx.fillRect(x - bw / 2, top, bw, bh);
+      const stepX = plotW / slice.length, bw = Math.max(3, Math.min(11, stepX * 0.62));
 
-        const globalIdx = startIdx + i;
+      rawSlice.forEach((k, i) => {
+        const x = padL + i * stepX + stepX / 2;
+        const vh = ((k.v || 50) / maxVol) * 26;
+        ctx.fillStyle = k.c >= k.o ? 'rgba(16,185,129,0.22)' : 'rgba(239,68,68,0.22)';
+        ctx.fillRect(x - bw / 2, h - 6 - vh, bw, vh);
+      });
+
+      if (gChartView === 'LINE') {
+        ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        slice.forEach((k, i) => {
+          const x = padL + i * stepX + stepX / 2, y = yOf(k.c);
+          i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        });
+        ctx.stroke();
+      } else {
+        slice.forEach((k, i) => {
+          const x = padL + i * stepX + stepX / 2, up = k.c >= k.o;
+          const col = up ? '#10b981' : '#ef4444';
+          ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(x, yOf(k.h)); ctx.lineTo(x, yOf(k.l)); ctx.stroke();
+          const top = Math.min(yOf(k.o), yOf(k.c)), bh = Math.max(2.5, Math.abs(yOf(k.o) - yOf(k.c)));
+          ctx.fillRect(x - bw / 2, top, bw, bh);
+        });
+      }
+
+      rawSlice.forEach((k, i) => {
+        const x = padL + i * stepX + stepX / 2, globalIdx = startIdx + i;
+        if (k.news) {
+          ctx.font = '11px system-ui'; ctx.textAlign = 'center';
+          ctx.fillText('??', x, Math.max(12, yOf(k.h) - 6));
+        }
         gMarkers.filter(m => m.idx === globalIdx).forEach(m => {
           ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'center';
           ctx.fillStyle = m.side === 'B' ? '#3b82f6' : '#f59e0b';
-          ctx.fillText(m.side === 'B' ? '▲B' : '▼S', x, m.side === 'B' ? yOf(k.l) + 12 : yOf(k.h) - 5);
+          ctx.fillText(m.side === 'B' ? '?B' : '?S', x, m.side === 'B' ? yOf(k.l) + 12 : yOf(k.h) - 5);
         });
       });
 
-      // Live LTP horizontal guide + pill
-      const ltp = slice[slice.length - 1].c, ly = yOf(ltp);
+      const ltp = rawSlice[rawSlice.length - 1].c, ly = yOf(ltp);
       ctx.save(); ctx.setLineDash([2, 3]); ctx.strokeStyle = 'rgba(241,245,249,0.35)';
       ctx.beginPath(); ctx.moveTo(padL, ly); ctx.lineTo(w - padR, ly); ctx.stroke(); ctx.restore();
       ctx.fillStyle = '#3b82f6';
@@ -3045,7 +3190,6 @@ ${body}
       ctx.fillStyle = '#fff'; ctx.font = 'bold 10.5px system-ui'; ctx.textAlign = 'center';
       ctx.fillText(ltp >= 1000 ? Math.round(ltp).toLocaleString('en-IN') : ltp.toFixed(1), w - padR / 2, ly + 3.5);
 
-      // Avg Buy & Breakeven lines
       if (gQty > 0) {
         const ay = yOf(gAvg), by = yOf(gameBreakevenPrice());
         ctx.save(); ctx.setLineDash([5, 4]); ctx.lineWidth = 1.6;
@@ -3078,58 +3222,80 @@ ${body}
         const sellDt = seg === 'DELIVERY' ? '2099-01-01' : dt;
         const bLeg = [{ qty: gQty, price: gAvg, exch: 'NSE', date: dt }];
         const sLeg = [{ qty: gQty, price: p, exch: 'NSE', date: sellDt }];
-        const totalRoundFees = computeFees(bLeg, sLeg, seg, R).total;
-        estNet = mtm - totalRoundFees;
+        estNet = mtm - computeFees(bLeg, sLeg, seg, R).total;
       }
 
-      $('gMtmText').textContent = gQty > 0 ? sgn(mtm) : '₹0.00';
+      $('gMtmText').textContent = gQty > 0 ? sgn(mtm) : '?0.00';
       $('gMtmText').className = gQty > 0 ? cls(mtm) : '';
-      $('gEstNetText').textContent = gQty > 0 ? sgn(estNet) : '₹0.00';
+      $('gEstNetText').textContent = gQty > 0 ? sgn(estNet) : '?0.00';
       $('gEstNetText').className = gQty > 0 ? cls(estNet) : '';
 
       set('gPosText', gQty > 0 ? `${qtyFmt(gQty)} @ ${money(gAvg)}` : '0 qty');
       set('gWalletBadge', `Cash: ${money(gCash, 0)}`);
-      set('gCandleProg', `Candle ${gVisCount} / ${gAllCandles.length} · 5m`);
+      set('gCandleProg', `Candle #${gVisCount} ? Regime: ${gRegime}`);
       set('gRealNet', sgn(gRealNet)); $('gRealNet').className = cls(gRealNet);
-      set('gTotalFees', '−' + money(gFeesPaid));
+      set('gTotalFees', '?' + money(gFeesPaid));
       set('gTradesCount', `${gWins + gLosses} (${gWins}W / ${gLosses}L)`);
-      const rank = gRealNet >= 5000 ? 'Dalal Street Shark' : gRealNet > 0 ? 'Smart Scalper' : gLosses > gWins ? 'Broker’s Favorite' : 'Rookie';
+      const rank = gRealNet >= 5000 ? 'Dalal Street Shark' : gRealNet > 0 ? 'Smart Scalper' : gLosses > gWins ? 'Broker?s Favorite' : 'Rookie';
       set('gRankBadge', rank);
       if (msg) {
         const nar = $('gNarrator');
         nar.textContent = msg;
         nar.className = 'witty-badge ' + (gRealNet > 0 && gQty === 0 ? 'pos' : gRealNet < 0 && gQty === 0 ? 'neg' : '');
       }
-      drawGameCandles();
+      if (gSubTab === 'CHART') drawGameCandles();
     }
 
     function gameNextCandle() {
-      if (gVisCount < gAllCandles.length) {
-        gVisCount++;
-        updateGameScreen(nextGameComment('hold'));
-      } else {
-        if (gAuto) toggleGameAuto();
-        updateGameScreen(`🏁 End of replay! Final Net: ${sgn(gRealNet)} | Fees Paid: ${money(gFeesPaid)}. Tap Reset or pick another stock!`);
+      const prev = gAllCandles[gAllCandles.length - 1].c;
+      const k = makeNextSimCandle(prev, true);
+      gAllCandles.push(k);
+      if (gAllCandles.length > 240) {
+        gAllCandles.shift();
+        gMarkers = gMarkers.map(m => ({ ...m, idx: m.idx - 1 })).filter(m => m.idx >= 0);
       }
+      gVisCount = gAllCandles.length;
+      let comment;
+      if (k.news) {
+        gNewsFeed.unshift({ idx: gVisCount, pct: k.pct, dir: k.news.dir, text: k.news.text });
+        renderGameNews();
+        const arrow = k.pct >= 0 ? '+' : '';
+        const posReaction = gQty > 0
+          ? (k.pct >= 0 ? 'Your long position is loving this spike!' : 'Ouch?check your stop-loss on that drop!')
+          : 'Did you catch that move?';
+        comment = `?? BREAKING (${gTitle} ${arrow}${k.pct.toFixed(2)}%): ${k.news.text} ? ${posReaction}`;
+      } else {
+        comment = nextGameComment('hold');
+      }
+      updateGameScreen(comment);
     }
-    function toggleGameAuto() {
-      if (gAuto) { clearInterval(gAuto); gAuto = null; set('gAutoBtn', '▶ Live Play (1s)'); return; }
-      set('gAutoBtn', '⏸ Pause');
-      gAuto = setInterval(gameNextCandle, 1000);
+
+    function toggleGameAuto(ms) {
+      if (gAuto && (!ms || gAutoMs === ms)) {
+        clearInterval(gAuto); gAuto = null; gAutoMs = 0;
+        set('gAutoBtn', '? Play (1x)'); set('gFastBtn', '? Fast (2x)');
+        return;
+      }
+      if (gAuto) clearInterval(gAuto);
+      gAutoMs = ms || 1000;
+      set('gAutoBtn', gAutoMs === 1000 ? '? Pause' : '? Play (1x)');
+      set('gFastBtn', gAutoMs === 400 ? '? Pause' : '? Fast (2x)');
+      gAuto = setInterval(gameNextCandle, gAutoMs);
     }
+
     function gameBuy() {
       const p = gAllCandles[gVisCount - 1].c, qty = Math.max(1, Math.floor(Number($('gQtyIn').value) || 1));
       const seg = $('gSegSel').value, R = gameBrokerRates(), dt = localDate();
       const buyLeg = [{ qty, price: p, exch: 'NSE', date: dt }];
       const fee = computeFees(buyLeg, [], seg, R).total;
-      if (gCash < qty * p + fee) { toast(`Need ${money(qty * p + fee, 0)} — tap a smaller Qty or Reset ₹10L!`); return; }
+      if (gCash < qty * p + fee) { toast(`Need ${money(qty * p + fee, 0)} ? tap a smaller Qty or Reset ?10L!`); return; }
       gAvg = (gAvg * gQty + qty * p) / (gQty + qty);
       gQty += qty; gCash -= (qty * p + fee); gFeesPaid += fee; gEntryDate = dt;
       gMarkers.push({ idx: gVisCount - 1, side: 'B' });
       updateGameScreen(nextGameComment('hold', `Bought ${qty} @ ${money(p)} (entry fee ${money(fee)})`));
     }
     function gameSell() {
-      if (gQty <= 0) { toast('You have 0 shares to sell — tap ▲ BUY first!'); return; }
+      if (gQty <= 0) { toast('You have 0 shares to sell ? tap ? BUY first!'); return; }
       const p = gAllCandles[gVisCount - 1].c, seg = $('gSegSel').value, R = gameBrokerRates();
       const sellDate = seg === 'DELIVERY' ? '2099-01-01' : (gEntryDate || localDate());
       const buyLeg = [{ qty: gQty, price: gAvg, exch: 'NSE', date: gEntryDate || localDate() }];
@@ -3140,15 +3306,14 @@ ${body}
       gCash += gQty * p - exitFee; gFeesPaid += exitFee; gRealNet += roundNet;
       if (roundNet >= 0) gWins++; else gLosses++;
       gMarkers.push({ idx: gVisCount - 1, side: 'S' });
-      const msg = nextGameComment(roundNet >= 0 ? 'win' : 'loss', `Sold ${gQty} @ ${money(p)} · Net ${sgn(roundNet)}`);
+      const msg = nextGameComment(roundNet >= 0 ? 'win' : 'loss', `Sold ${gQty} @ ${money(p)} ? Net ${sgn(roundNet)}`);
       gQty = 0; gAvg = 0;
       updateGameScreen(msg);
     }
     function resetGameSession() {
-      if (gAuto) toggleGameAuto();
-      gCash = 1000000; gQty = 0; gAvg = 0; gFeesPaid = 0; gRealNet = 0; gWins = 0; gLosses = 0; gMarkers = [];
-      gVisCount = Math.min(30, gAllCandles.length);
-      updateGameScreen('🔄 Fresh ₹10,00,000 pocket! Let’s see how you trade this time.');
+      if (gAuto) toggleGameAuto(0);
+      gCash = 1000000; gQty = 0; gAvg = 0; gFeesPaid = 0; gRealNet = 0; gWins = 0; gLosses = 0;
+      pickSimStock(gTicker);
     }
     document.addEventListener('click', e => { if (!e.target.closest('#paneGame .stock-wrap')) $('gSearchDrop').classList.remove('open'); });
 
