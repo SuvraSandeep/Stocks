@@ -1210,7 +1210,7 @@
         <h2 id="importModalTitle" style="margin:0; font-size:17px;">Import Holdings or Trades from Any Broker</h2>
         <button class="mini-btn" onclick="closeImportWizard()">✕ Close</button>
       </div>
-      <p class="muted-note" style="margin:4px 0 8px;">100% client-side. Supports Holdings CSVs &amp; Tradebook CSVs. Duplicates are automatically skipped.</p>
+      <p class="muted-note" style="margin:4px 0 8px;">100% client-side. Supports Holdings &amp; Tradebook <strong>CSV</strong> plus broker Holdings <strong>PDF</strong> reports (like INDmoney). Duplicates are automatically skipped.</p>
 
       <div class="app-pills" id="wizAppPills">
         <button class="app-pill active" data-app="ZERODHA" onclick="selectWizardApp('ZERODHA')">Zerodha</button>
@@ -1229,9 +1229,9 @@
            ondragover="event.preventDefault();this.classList.add('drag')"
            ondragleave="this.classList.remove('drag')"
            ondrop="event.preventDefault();this.classList.remove('drag');if(event.dataTransfer.files[0])handleWizardFile(event.dataTransfer.files[0])">
-        <div style="font-weight:800; font-size:13.5px;">Drop your Holdings or Tradebook CSV here, or click to browse</div>
-        <div class="muted-note" id="wizFileName">Supports .csv exports from any Indian broker &amp; JebMeKitna</div>
-        <input type="file" id="wizCsvInput" accept=".csv,text/csv" style="display:none;" onchange="if(this.files[0])handleWizardFile(this.files[0]);this.value='';" />
+        <div style="font-weight:800; font-size:13.5px;">Drop your Holdings / Tradebook CSV or PDF here, or click to browse</div>
+        <div class="muted-note" id="wizFileName">Supports .csv &amp; .pdf exports from any Indian broker &amp; JebMeKitna</div>
+        <input type="file" id="wizCsvInput" accept=".csv,text/csv,.pdf,application/pdf" style="display:none;" onchange="if(this.files[0])handleWizardFile(this.files[0]);this.value='';" />
       </div>
 
       <div id="wizPreviewWrap" style="display:none;">
@@ -3793,7 +3793,7 @@ ${body}
     const WIZ_HINTS = {
       ZERODHA: '<strong>Zerodha (Kite / Console):</strong> <em>Holdings:</em> Kite → Holdings → Download CSV &nbsp;|&nbsp; <em>Tradebook:</em> Console → Reports → Tradebook → Export CSV.',
       GROWW: '<strong>Groww:</strong> <em>Holdings:</em> Stocks → Holdings → Export/Download CSV &nbsp;|&nbsp; <em>Tradebook:</em> Profile → Reports → Order History → Download CSV.',
-      INDMONEY: '<strong>INDmoney:</strong> <em>Holdings / Tradebook:</em> Stocks → Portfolio → Statements / Reports → Export CSV.',
+      INDMONEY: '<strong>INDmoney:</strong> <em>Holdings (PDF) / Tradebook (CSV):</em> Stocks → Portfolio → Statements / Reports → Download Holdings PDF or Tradebook CSV.',
       DHAN: '<strong>Dhan:</strong> <em>Holdings:</em> Portfolio → Holdings → Export CSV &nbsp;|&nbsp; <em>Tradebook:</em> Reports → Tradebook → Export CSV.',
       ANGELONE: '<strong>Angel One:</strong> <em>Holdings:</em> Portfolio → Equity Holdings → Download CSV &nbsp;|&nbsp; <em>Tradebook:</em> Reports → Trade History → Download CSV.',
       UPSTOX: '<strong>Upstox:</strong> <em>Holdings:</em> Portfolio → Holdings → Export CSV &nbsp;|&nbsp; <em>Tradebook:</em> Account → Reports → Tradebook → Export CSV.',
@@ -3805,7 +3805,7 @@ ${body}
     function openImportWizard() {
       wizPending = [];
       $('wizPreviewWrap').style.display = 'none';
-      $('wizFileName').textContent = 'Supports .csv exports from any Indian broker & JebMeKitna';
+      $('wizFileName').textContent = 'Supports .csv & .pdf exports from any Indian broker & JebMeKitna';
       selectWizardApp(wizApp);
       $('importModal').classList.add('open');
     }
@@ -3829,14 +3829,14 @@ ${body}
     function cleanImportedSym(raw) {
       const s = String(raw || '').trim().toUpperCase();
       const isBse = /\.BO$/i.test(s);
-      const base = s.replace(/\.(NS|BO)$/i, '').replace(/-(EQ|BE|BZ|SM|ST)$/i, '');
+      const base = s.replace(/\.(NS|BO)$/i, '').replace(/-(EQ|BE|BZ|SM|ST)$/i, '').replace(/\s+(CO\.?|COMPANY)?\s*(LTD|LIMITED)\.?$/i, '');
       return { sym: cleanSym(base), isBse };
     }
     function findCsvHeaderRow(rows) {
-      const limit = Math.min(rows.length - 1, 15);
+      const limit = Math.min(rows.length - 1, 25);
       for (let i = 0; i < limit; i++) {
         const norm = rows[i].map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
-        const hasSym = norm.some(h => ['tradingsymbol','symbol','stock','stockname','scrip','scripname','instrument','securityname','companyname'].includes(h) || h.includes('symbol') || h.includes('instrument'));
+        const hasSym = norm.some(h => ['tradingsymbol','symbol','stock','stockname','scrip','scripname','instrument','securityname','companyname'].includes(h) || h.includes('symbol') || h.includes('instrument') || h.includes('stockname'));
         const hasQty = norm.some(h => h.includes('qty') || h.includes('quantity') || h === 'shares' || h === 'units');
         const hasPrice = norm.some(h => h.includes('price') || h.includes('cost') || h.includes('avg') || h === 'rate');
         if (hasSym && (hasQty || hasPrice)) return i;
@@ -3845,7 +3845,11 @@ ${body}
     }
     function parseWizardCsvText(text, dedup = true) {
       const rows = parseCsvRows(String(text || '').replace(/^\ufeff/, '')).filter(r => r.some(c => c !== ''));
-      if (rows.length < 2) return { imported: [], skipped: 0, error: 'CSV is empty or has no data rows.' };
+      return parseWizardRows(rows, dedup);
+    }
+    function parseWizardRows(rows, dedup = true) {
+      rows = (rows || []).filter(r => r.some(c => String(c || '').trim() !== ''));
+      if (rows.length < 2) return { imported: [], skipped: 0, error: 'File is empty or has no readable table rows.' };
       const hdrIdx = findCsvHeaderRow(rows);
       const hdr = rows[hdrIdx].map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
       const col = (...names) => {
@@ -3963,24 +3967,90 @@ ${body}
       }
       return { imported, skipped, error: null };
     }
-    function handleWizardFile(file) {
+    function ensurePdfJs() {
+      if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+      return new Promise((resolve, reject) => {
+        const sc = document.createElement('script');
+        sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+        sc.onload = () => {
+          if (!window.pdfjsLib) return reject(new Error('PDF reader failed to load.'));
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+          resolve(window.pdfjsLib);
+        };
+        sc.onerror = () => reject(new Error('Could not load PDF reader (check internet connection).'));
+        document.head.appendChild(sc);
+      });
+    }
+    async function extractPdfRows(file) {
+      const pdfjs = await ensurePdfJs();
+      const buf = new Uint8Array(await file.arrayBuffer());
+      let doc;
+      try {
+        doc = await pdfjs.getDocument({ data: buf }).promise;
+      } catch (err) {
+        if (err?.name === 'PasswordException') {
+          const pwd = prompt('This PDF is password-protected (usually PAN in UPPERCASE or DOB). Enter password:');
+          if (!pwd) throw new Error('PDF password cancelled.');
+          doc = await pdfjs.getDocument({ data: buf, password: pwd }).promise;
+        } else throw err;
+      }
+      const allRows = [];
+      for (let p = 1; p <= doc.numPages; p++) {
+        const page = await doc.getPage(p);
+        const tc = await page.getTextContent();
+        const items = (tc.items || []).filter(it => it.str && it.str.trim()).map(it => ({
+          str: it.str.trim(), x: it.transform[4], y: it.transform[5], w: it.width || 0
+        }));
+        items.sort((a, b) => Math.abs(b.y - a.y) > 4 ? b.y - a.y : a.x - b.x);
+        const lines = [];
+        for (const it of items) {
+          const last = lines[lines.length - 1];
+          if (last && Math.abs(last.y - it.y) <= 4) last.items.push(it);
+          else lines.push({ y: it.y, items: [it] });
+        }
+        for (const ln of lines) {
+          ln.items.sort((a, b) => a.x - b.x);
+          const cells = [];
+          for (const it of ln.items) {
+            const prev = cells.length ? ln.items[ln.items.indexOf(it) - 1] : null;
+            if (prev && (it.x - (prev.x + prev.w)) <= 6) cells[cells.length - 1] += ' ' + it.str;
+            else cells.push(it.str);
+          }
+          if (cells.length) allRows.push(cells);
+        }
+      }
+      return allRows;
+    }
+    function showWizardResult(res) {
+      if (res.error) { toast(wittyErr(res.error)); return; }
+      wizPending = res.imported;
+      $('wizPreviewWrap').style.display = 'block';
+      $('wizSummary').textContent = `${wizPending.length} new item(s) ready` + (res.skipped ? ` · ${res.skipped} duplicate(s) skipped` : '');
+      $('wizConfirmBtn').disabled = wizPending.length === 0;
+      $('wizPreviewBody').innerHTML = wizPending.slice(0, 50).map(s => {
+        const bq = s.buys.reduce((a, l) => a + l.qty, 0);
+        const bp = bq ? s.buys.reduce((a, l) => a + l.qty * l.price, 0) / bq : 0;
+        const sq = s.sells.reduce((a, l) => a + l.qty, 0);
+        const rightCol = sq > 0 ? `${sq} sold` : (s.cmp > 0 ? `LTP ${money(s.cmp)}` : 'Holding');
+        return `<tr><td><strong>${esc(s.symbol || '(unnamed)')}</strong></td><td>${s.type}</td><td>${esc(s.buys[0]?.date || '')}</td><td>${bq}</td><td>${money(bp)}</td><td>${rightCol}</td></tr>`;
+      }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">No new items (all rows already exist).</td></tr>';
+    }
+    async function handleWizardFile(file) {
       $('wizFileName').textContent = file.name;
+      if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') {
+        $('wizFileName').textContent = `Reading PDF: ${file.name}…`;
+        try {
+          const rows = await extractPdfRows(file);
+          $('wizFileName').textContent = file.name;
+          showWizardResult(parseWizardRows(rows));
+        } catch (err) {
+          $('wizFileName').textContent = file.name;
+          toast(wittyErr(err?.message || 'Could not read that PDF.'));
+        }
+        return;
+      }
       const r = new FileReader();
-      r.onload = () => {
-        const res = parseWizardCsvText(String(r.result || ''));
-        if (res.error) { toast(wittyErr(res.error)); return; }
-        wizPending = res.imported;
-        $('wizPreviewWrap').style.display = 'block';
-        $('wizSummary').textContent = `${wizPending.length} new item(s) ready` + (res.skipped ? ` · ${res.skipped} duplicate(s) skipped` : '');
-        $('wizConfirmBtn').disabled = wizPending.length === 0;
-        $('wizPreviewBody').innerHTML = wizPending.slice(0, 50).map(s => {
-          const bq = s.buys.reduce((a, l) => a + l.qty, 0);
-          const bp = bq ? s.buys.reduce((a, l) => a + l.qty * l.price, 0) / bq : 0;
-          const sq = s.sells.reduce((a, l) => a + l.qty, 0);
-          const rightCol = sq > 0 ? `${sq} sold` : (s.cmp > 0 ? `LTP ${money(s.cmp)}` : 'Holding');
-          return `<tr><td><strong>${esc(s.symbol || '(unnamed)')}</strong></td><td>${s.type}</td><td>${esc(s.buys[0]?.date || '')}</td><td>${bq}</td><td>${money(bp)}</td><td>${rightCol}</td></tr>`;
-        }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">No new items (all rows already exist).</td></tr>';
-      };
+      r.onload = () => showWizardResult(parseWizardCsvText(String(r.result || '')));
       r.readAsText(file);
     }
     function confirmWizardImport() {
