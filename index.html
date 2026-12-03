@@ -1542,6 +1542,19 @@
 
     /* ================= Undo / toast ================= */
     let toastTimer = null, pendingUndo = null;
+    const DEV_EXCUSES = [
+      'It was working on my system 😅',
+      'Works on my laptop — must be market volatility 🤷',
+      'My localhost swears it was fine 10 seconds ago 🤞',
+      'Dev excuse #404: it worked on my machine ☕'
+    ];
+    let excuseIdx = 0;
+    function wittyErr(detail) {
+      const q = DEV_EXCUSES[excuseIdx++ % DEV_EXCUSES.length];
+      return detail ? `${q} — ${detail}` : q;
+    }
+    window.addEventListener('error', () => { toast(wittyErr('Hit a tiny glitch; your local trades are safe.')); });
+    window.addEventListener('unhandledrejection', () => { toast(wittyErr('A network request stumbled; local data is safe.')); });
     const snapshot = () => JSON.stringify({ stocks, activeId });
     function toast(msg, undoSnap) {
       pendingUndo = undoSnap || null;
@@ -2612,7 +2625,7 @@ ${body}
           s.cmp = r2(price); $('cmpInput').value = s.cmp; save(); renderLite();
         }
       } catch (e) {
-        quoteCache[ticker] = { ...(quoteCache[ticker] || {}), loading: false, err: `Could not fetch ${ticker}.` };
+        quoteCache[ticker] = { ...(quoteCache[ticker] || {}), loading: false, err: wittyErr(`Could not fetch ${ticker}.`) };
       }
       renderLiveQuoteBox();
     }
@@ -3392,7 +3405,7 @@ ${body}
       const r = new FileReader();
       r.onload = () => {
         const res = parseWizardCsvText(String(r.result || ''));
-        if (res.error) { toast(res.error); return; }
+        if (res.error) { toast(wittyErr(res.error)); return; }
         wizPending = res.imported;
         $('wizPreviewWrap').style.display = 'block';
         $('wizSummary').textContent = `${wizPending.length} new trade(s) ready` + (res.skipped ? ` · ${res.skipped} duplicate(s) skipped` : '');
@@ -3543,7 +3556,7 @@ ${body}
         renderAll();
         if (interactive) toast('Cloud sync complete!');
       } catch (e) {
-        if (interactive) toast('Cloud sync failed — local trades are safe.');
+        if (interactive) toast(wittyErr('Cloud sync failed, but your local trades are safe.'));
       }
     }
     async function initCloudAuth() {
@@ -3599,7 +3612,7 @@ ${body}
         $('fbStatus').textContent = 'Thanks! Sent straight to Suvra’s dashboard.';
         toast('Feedback sent — thank you!');
       } catch (err) {
-        $('fbStatus').textContent = err.message || 'Could not send right now.';
+        $('fbStatus').textContent = wittyErr(err.message || 'Could not send right now.');
       } finally {
         btn.disabled = false;
       }

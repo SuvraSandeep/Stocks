@@ -187,7 +187,7 @@
         renderUsers();
         renderFeedbacks();
       } catch (err) {
-        document.getElementById('gateStatus').textContent = err.message;
+        document.getElementById('gateStatus').textContent = 'It was working on my system 😅 — ' + (err.message || 'Could not load dashboard.');
       }
     }
     function renderUsers() {
