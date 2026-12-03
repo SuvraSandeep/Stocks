@@ -1146,10 +1146,10 @@
   <div class="modal-backdrop" id="importModal" role="dialog" aria-modal="true" aria-labelledby="importModalTitle" onclick="if(event.target===this)closeImportWizard()">
     <div class="modal-card">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-        <h2 id="importModalTitle" style="margin:0; font-size:17px;">Import Trades from Your Trading App</h2>
+        <h2 id="importModalTitle" style="margin:0; font-size:17px;">Import Holdings or Trades from Any Broker</h2>
         <button class="mini-btn" onclick="closeImportWizard()">✕ Close</button>
       </div>
-      <p class="muted-note" style="margin:4px 0 8px;">100% client-side. Duplicates are automatically skipped using order fingerprints.</p>
+      <p class="muted-note" style="margin:4px 0 8px;">100% client-side. Supports Holdings CSVs &amp; Tradebook CSVs. Duplicates are automatically skipped.</p>
 
       <div class="app-pills" id="wizAppPills">
         <button class="app-pill active" data-app="ZERODHA" onclick="selectWizardApp('ZERODHA')">Zerodha</button>
@@ -1158,6 +1158,7 @@
         <button class="app-pill" data-app="DHAN" onclick="selectWizardApp('DHAN')">Dhan</button>
         <button class="app-pill" data-app="ANGELONE" onclick="selectWizardApp('ANGELONE')">Angel One</button>
         <button class="app-pill" data-app="UPSTOX" onclick="selectWizardApp('UPSTOX')">Upstox</button>
+        <button class="app-pill" data-app="ANY" onclick="selectWizardApp('ANY')">Other Broker</button>
         <button class="app-pill" data-app="JEBMEKITNA" onclick="selectWizardApp('JEBMEKITNA')">JebMeKitna CSV</button>
       </div>
 
@@ -1167,19 +1168,19 @@
            ondragover="event.preventDefault();this.classList.add('drag')"
            ondragleave="this.classList.remove('drag')"
            ondrop="event.preventDefault();this.classList.remove('drag');if(event.dataTransfer.files[0])handleWizardFile(event.dataTransfer.files[0])">
-        <div style="font-weight:800; font-size:13.5px;">Drop your tradebook CSV here, or click to browse</div>
-        <div class="muted-note" id="wizFileName">Supports .csv exports from Indian brokers &amp; JebMeKitna</div>
+        <div style="font-weight:800; font-size:13.5px;">Drop your Holdings or Tradebook CSV here, or click to browse</div>
+        <div class="muted-note" id="wizFileName">Supports .csv exports from any Indian broker &amp; JebMeKitna</div>
         <input type="file" id="wizCsvInput" accept=".csv,text/csv" style="display:none;" onchange="if(this.files[0])handleWizardFile(this.files[0]);this.value='';" />
       </div>
 
       <div id="wizPreviewWrap" style="display:none;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:6px;">
-          <strong style="font-size:13px;" id="wizSummary">0 trades ready</strong>
+          <strong style="font-size:13px;" id="wizSummary">0 items ready</strong>
           <button class="excel-btn" id="wizConfirmBtn" onclick="confirmWizardImport()">Append to Portfolio</button>
         </div>
         <div class="h-table-wrap" style="max-height:220px; overflow:auto;">
           <table class="h-table">
-            <thead><tr><th>Stock</th><th>Type</th><th>Buy Date</th><th>Buy Qty</th><th>Avg Buy</th><th>Sell Qty</th></tr></thead>
+            <thead><tr><th>Stock</th><th>Type</th><th>Buy Date</th><th>Buy Qty</th><th>Avg Buy</th><th>Sell Qty / LTP</th></tr></thead>
             <tbody id="wizPreviewBody"></tbody>
           </table>
         </div>
@@ -2457,10 +2458,20 @@ ${body}
       return rows;
     }
     function normCsvDate(raw) {
-      const s = String(raw || '').trim().slice(0, 10);
-      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-      const m = s.match(/^(\d{2})[\/\-](\d{2})[\/\-](\d{4})$/);
-      return m ? `${m[3]}-${m[2]}-${m[1]}` : localDate();
+      const s = String(raw || '').trim();
+      let m = s.match(/^(\d{4})[\/\-](\d{2})[\/\-](\d{2})/);
+      if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+      m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+      if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+      m = s.match(/^(\d{1,2})[\s\-]([A-Za-z]{3})[\s\-](\d{2,4})/);
+      if (m) {
+        const mon = { jan:'01', feb:'02', mar:'03', apr:'04', may:'05', jun:'06', jul:'07', aug:'08', sep:'09', oct:'10', nov:'11', dec:'12' }[m[2].toLowerCase()];
+        if (mon) {
+          const yr = m[3].length === 2 ? `20${m[3]}` : m[3];
+          return `${yr}-${mon}-${m[1].padStart(2, '0')}`;
+        }
+      }
+      return localDate();
     }
     function importTradeCsv(input) {
       const file = input.files?.[0]; input.value = '';
@@ -2468,95 +2479,15 @@ ${body}
       const rd = new FileReader();
       rd.onload = () => {
         try {
-          const rows = parseCsvRows(String(rd.result || '').replace(/^\ufeff/, ''));
-          if (rows.length < 2) { toast('CSV looks empty.'); return; }
-          const hdr = rows[0].map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
-          const col = (...names) => {
-            for (const n of names) { const idx = hdr.findIndex(h => h.includes(n)); if (idx >= 0) return idx; }
-            return -1;
-          };
-          const iBuyQty = col('buyqty'), iAvgBuy = col('avgbuy'), iStock = col('stock');
-          let imported = [];
-
-          // Format 1: JebMeKitna's own exported CSV report
-          if (iBuyQty >= 0 && iAvgBuy >= 0 && iStock >= 0) {
-            const iBuyDt = col('buydate'), iSellDt = col('selldate'), iSeg = col('segment'), iExch = col('exchange');
-            const iSellQty = col('sellqty'), iAvgSell = col('avgsell'), iExitP = col('exitprice');
-            for (let r = 1; r < rows.length; r++) {
-              const c = rows[r];
-              if (String(c[0] || '').toUpperCase() === 'TOTAL') continue;
-              const sym = cleanSym(c[iStock] === '(unnamed)' ? '' : c[iStock]);
-              const bq = Math.abs(num(c[iBuyQty])), bp = Math.abs(num(c[iAvgBuy]));
-              if (!(bq > 0) || !(bp > 0)) continue;
-              const bDt = iBuyDt >= 0 ? normCsvDate(c[iBuyDt]) : localDate();
-              const rawSell = iSellDt >= 0 ? String(c[iSellDt] || '').trim() : '';
-              const isPlanned = /\(planned\)/i.test(rawSell);
-              const sDtClean = rawSell.replace(/\s*\(planned\)/i, '').trim();
-              const sDt = sDtClean ? normCsvDate(sDtClean) : '';
-              const sq = iSellQty >= 0 ? Math.abs(num(c[iSellQty])) : 0;
-              const sp = iAvgSell >= 0 ? Math.abs(num(c[iAvgSell])) : 0;
-              const cmp = iExitP >= 0 ? Math.abs(num(c[iExitP])) : 0;
-              const seg = iSeg >= 0 && String(c[iSeg] || '').toUpperCase() === 'DELIVERY' ? 'DELIVERY' : 'INTRADAY';
-              const exch = iExch >= 0 && String(c[iExch] || '').toUpperCase().includes('BSE') ? 'BSE' : 'NSE';
-              const sells = sq > 0 && sp > 0 ? [{ id: uid(), qty: sq, price: sp, exch, date: isPlanned ? bDt : (sDt || bDt) }] : [];
-              imported.push(cleanStock({
-                id: uid(), symbol: sym, type: seg, mode: 'SIMPLE', cmp,
-                exitDate: isPlanned && sDt ? sDt : '',
-                buys: [{ id: uid(), qty: bq, price: bp, exch, date: bDt }],
-                sells
-              }));
-            }
-          } else {
-            // Format 2: Broker tradebook CSV (Zerodha, Groww, INDmoney, etc.)
-            const iSym = col('tradingsymbol', 'symbol', 'stock', 'scrip');
-            const iSide = col('tradetype', 'buysell', 'transactiontype', 'transaction', 'side', 'type');
-            const iQty = col('quantity', 'qty');
-            const iPrice = col('price', 'rate');
-            const iDate = col('tradedate', 'executiontime', 'orderdate', 'date');
-            const iExch = col('exchange', 'exch');
-            if (iSym < 0 || iQty < 0 || iPrice < 0) { toast('Could not detect Symbol, Qty, and Price columns.'); return; }
-
-            // Split closed same-day cycles into separate trades instead of merging across months
-            const bySym = {};
-            for (let r = 1; r < rows.length; r++) {
-              const cells = rows[r];
-              const sym = cleanSym(cells[iSym]);
-              const q = Math.abs(num(cells[iQty])), p = Math.abs(num(cells[iPrice]));
-              if (!sym || !(q > 0) || !(p > 0)) continue;
-              const sideRaw = iSide >= 0 ? String(cells[iSide] || '').toUpperCase() : 'BUY';
-              const isSell = sideRaw.includes('SELL') || sideRaw === 'S';
-              const exch = iExch >= 0 && String(cells[iExch] || '').toUpperCase().includes('BSE') ? 'BSE' : 'NSE';
-              const dt = iDate >= 0 ? normCsvDate(cells[iDate]) : localDate();
-              if (!bySym[sym]) bySym[sym] = [];
-              bySym[sym].push({ side: isSell ? 'sells' : 'buys', leg: { id: uid(), qty: q, price: p, exch, date: dt } });
-            }
-            Object.entries(bySym).forEach(([sym, orders]) => {
-              orders.sort((a, b) => a.leg.date.localeCompare(b.leg.date));
-              let curB = [], curS = [], netQ = 0;
-              orders.forEach(o => {
-                if (o.side === 'buys') { curB.push(o.leg); netQ += o.leg.qty; }
-                else if (curB.length) { curS.push(o.leg); netQ -= o.leg.qty; }
-                if (curB.length && netQ === 0) {
-                  const dSet = new Set(curB.concat(curS).map(l => l.date));
-                  imported.push(cleanStock({ id: uid(), symbol: sym, type: dSet.size > 1 ? 'DELIVERY' : 'INTRADAY', mode: curB.length > 1 || curS.length > 1 ? 'PRO' : 'SIMPLE', buys: curB, sells: curS }));
-                  curB = []; curS = []; netQ = 0;
-                }
-              });
-              if (curB.length) {
-                const dSet = new Set(curB.concat(curS).map(l => l.date));
-                imported.push(cleanStock({ id: uid(), symbol: sym, type: dSet.size > 1 || !curS.length ? 'DELIVERY' : 'INTRADAY', mode: curB.length > 1 || curS.length > 1 ? 'PRO' : 'SIMPLE', buys: curB, sells: curS }));
-              }
-            });
-          }
-
-          if (!imported.length) { toast('No valid trades found in that CSV.'); return; }
+          const res = parseWizardCsvText(String(rd.result || ''), false);
+          if (res.error) { toast(wittyErr(res.error)); return; }
+          if (!res.imported.length) { toast('No valid holdings or trades found in that CSV.'); return; }
           const snap = snapshot();
           const hadEmpty = stocks.length === 1 && calcMetrics(stocks[0]).status === 'EMPTY';
-          stocks = hadEmpty ? imported : stocks.concat(imported);
-          activeId = imported[0].id; range = 'all';
-          if (imported.some(x => x.mode === 'PRO') && skillMode === 'BEGINNER') { skillMode = 'EXPERT'; applySkillModeUI(); }
+          stocks = hadEmpty ? res.imported : stocks.concat(res.imported);
+          activeId = res.imported[0].id; range = 'all';
           save(); renderAll();
-          toast(`Appended ${imported.length} trade(s) from CSV`, snap);
+          toast(`Appended ${res.imported.length} item(s) from CSV`, snap);
         } catch (e) { toast('Could not parse that CSV file.'); }
       };
       rd.readAsText(file);
@@ -3788,12 +3719,13 @@ ${body}
     }
 
     const WIZ_HINTS = {
-      ZERODHA: '<strong>Zerodha Console:</strong> Reports → Tradebook → Equity → Export as CSV.',
-      GROWW: '<strong>Groww App/Web:</strong> Profile → Reports → Order / Trade History → Download CSV.',
-      INDMONEY: '<strong>INDmoney:</strong> Stocks → Portfolio → Reports / Statements → Tradebook CSV.',
-      DHAN: '<strong>Dhan Web:</strong> Reports → Tradebook / Ledger → Export CSV.',
-      ANGELONE: '<strong>Angel One:</strong> Reports → Trade History / Contract Summary → Download CSV.',
-      UPSTOX: '<strong>Upstox:</strong> Account → Reports → Profit & Loss / Tradebook → Export CSV.',
+      ZERODHA: '<strong>Zerodha (Kite / Console):</strong> <em>Holdings:</em> Kite → Holdings → Download CSV &nbsp;|&nbsp; <em>Tradebook:</em> Console → Reports → Tradebook → Export CSV.',
+      GROWW: '<strong>Groww:</strong> <em>Holdings:</em> Stocks → Holdings → Export/Download CSV &nbsp;|&nbsp; <em>Tradebook:</em> Profile → Reports → Order History → Download CSV.',
+      INDMONEY: '<strong>INDmoney:</strong> <em>Holdings / Tradebook:</em> Stocks → Portfolio → Statements / Reports → Export CSV.',
+      DHAN: '<strong>Dhan:</strong> <em>Holdings:</em> Portfolio → Holdings → Export CSV &nbsp;|&nbsp; <em>Tradebook:</em> Reports → Tradebook → Export CSV.',
+      ANGELONE: '<strong>Angel One:</strong> <em>Holdings:</em> Portfolio → Equity Holdings → Download CSV &nbsp;|&nbsp; <em>Tradebook:</em> Reports → Trade History → Download CSV.',
+      UPSTOX: '<strong>Upstox:</strong> <em>Holdings:</em> Portfolio → Holdings → Export CSV &nbsp;|&nbsp; <em>Tradebook:</em> Account → Reports → Tradebook → Export CSV.',
+      ANY: '<strong>Any Other Broker (ICICI, HDFC, Kotak, Sharekhan, 5paisa, Paytm Money, etc.):</strong> Export your <em>Holdings CSV</em> or <em>Tradebook CSV</em> and drop it below — columns are auto-detected.',
       JEBMEKITNA: '<strong>JebMeKitna CSV:</strong> Any CSV exported from JebMeKitna using the "CSV" button.'
     };
     let wizApp = 'ZERODHA', wizPending = [];
@@ -3801,7 +3733,7 @@ ${body}
     function openImportWizard() {
       wizPending = [];
       $('wizPreviewWrap').style.display = 'none';
-      $('wizFileName').textContent = 'Supports .csv exports from Indian brokers & JebMeKitna';
+      $('wizFileName').textContent = 'Supports .csv exports from any Indian broker & JebMeKitna';
       selectWizardApp(wizApp);
       $('importModal').classList.add('open');
     }
@@ -3809,7 +3741,7 @@ ${body}
     function selectWizardApp(app) {
       wizApp = app;
       document.querySelectorAll('#wizAppPills .app-pill').forEach(b => b.classList.toggle('active', b.dataset.app === app));
-      $('wizAppHint').innerHTML = WIZ_HINTS[app] || WIZ_HINTS.ZERODHA;
+      $('wizAppHint').innerHTML = WIZ_HINTS[app] || WIZ_HINTS.ANY;
     }
     function orderFingerprint(sym, dt, qty, price, side) {
       return `${cleanSym(sym)}|${dt || ''}|${Number(qty)}|${Number(price).toFixed(2)}|${side}`;
@@ -3822,25 +3754,48 @@ ${body}
       });
       return set;
     }
-    function parseWizardCsvText(text) {
-      const rows = parseCsvRows(text).filter(r => r.some(c => c !== ''));
+    function cleanImportedSym(raw) {
+      const s = String(raw || '').trim().toUpperCase();
+      const isBse = /\.BO$/i.test(s);
+      const base = s.replace(/\.(NS|BO)$/i, '').replace(/-(EQ|BE|BZ|SM|ST)$/i, '');
+      return { sym: cleanSym(base), isBse };
+    }
+    function findCsvHeaderRow(rows) {
+      const limit = Math.min(rows.length - 1, 15);
+      for (let i = 0; i < limit; i++) {
+        const norm = rows[i].map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
+        const hasSym = norm.some(h => ['tradingsymbol','symbol','stock','stockname','scrip','scripname','instrument','securityname','companyname'].includes(h) || h.includes('symbol') || h.includes('instrument'));
+        const hasQty = norm.some(h => h.includes('qty') || h.includes('quantity') || h === 'shares' || h === 'units');
+        const hasPrice = norm.some(h => h.includes('price') || h.includes('cost') || h.includes('avg') || h === 'rate');
+        if (hasSym && (hasQty || hasPrice)) return i;
+      }
+      return 0;
+    }
+    function parseWizardCsvText(text, dedup = true) {
+      const rows = parseCsvRows(String(text || '').replace(/^\ufeff/, '')).filter(r => r.some(c => c !== ''));
       if (rows.length < 2) return { imported: [], skipped: 0, error: 'CSV is empty or has no data rows.' };
-      const hdr = rows[0].map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
+      const hdrIdx = findCsvHeaderRow(rows);
+      const hdr = rows[hdrIdx].map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
       const col = (...names) => {
         for (const n of names) { const idx = hdr.findIndex(h => h === n); if (idx >= 0) return idx; }
         for (const n of names) { const idx = hdr.findIndex(h => h.includes(n)); if (idx >= 0) return idx; }
         return -1;
       };
-      const seen = existingFingerprints();
+      const colExcluding = (names, exclude) => {
+        for (const n of names) { const idx = hdr.findIndex(h => h === n); if (idx >= 0) return idx; }
+        for (const n of names) { const idx = hdr.findIndex(h => h.includes(n) && !exclude.some(ex => h.includes(ex))); if (idx >= 0) return idx; }
+        return -1;
+      };
+      const seen = dedup ? existingFingerprints() : new Set();
       let skipped = 0;
       const imported = [];
 
       const iStock = col('stock', 'symbol'), iBuyQty = col('buyqty'), iAvgBuy = col('avgbuy');
       if (iStock >= 0 && iBuyQty >= 0 && iAvgBuy >= 0) {
         const iSeg = col('segment'), iExch = col('exch'), iBuyDt = col('buydate'), iSellDt = col('selldate'), iSellQty = col('sellqty'), iAvgSell = col('avgsell'), iExitP = col('exitprice', 'cmp');
-        for (let r = 1; r < rows.length; r++) {
+        for (let r = hdrIdx + 1; r < rows.length; r++) {
           const c = rows[r];
-          if (String(c[0] || '').toUpperCase() === 'TOTAL') continue;
+          if (/^(TOTAL|GRAND TOTAL|SUMMARY)$/i.test(String(c[0] || '').trim())) continue;
           const sym = cleanSym(c[iStock] === '(unnamed)' ? '' : c[iStock]);
           const bq = Math.abs(num(c[iBuyQty])), bp = Math.abs(num(c[iAvgBuy]));
           if (!(bq > 0) || !(bp > 0)) continue;
@@ -3858,50 +3813,81 @@ ${body}
           const seg = iSeg >= 0 && String(c[iSeg] || '').toUpperCase() === 'DELIVERY' ? 'DELIVERY' : 'INTRADAY';
           const exch = iExch >= 0 && String(c[iExch] || '').toUpperCase().includes('BSE') ? 'BSE' : 'NSE';
           const sells = sq > 0 && sp > 0 ? [{ id: uid(), qty: sq, price: sp, exch, date: isPlanned ? bDt : (sDt || bDt) }] : [];
-          imported.push(cleanStock({ id: uid(), symbol: sym, type: seg, mode: 'SIMPLE', cmp, exitDate: isPlanned && sDt ? sDt : '', buys: [{ id: uid(), qty: bq, price: bp, exch, date: bDt }], sells }));
+          imported.push(cleanStock({ id: uid(), symbol: sym, type: seg, mode: 'PRO', cmp, exitDate: isPlanned && sDt ? sDt : '', buys: [{ id: uid(), qty: bq, price: bp, exch, date: bDt }], sells }));
         }
       } else {
-        const iSym = col('tradingsymbol', 'symbol', 'stock', 'scrip', 'instrument');
-        const iSide = col('tradetype', 'buysell', 'transactiontype', 'transaction', 'side', 'type');
-        const iQty = col('quantity', 'qty');
-        const iPrice = col('price', 'rate', 'tradeprice');
-        const iDate = col('tradedate', 'executiontime', 'orderdate', 'date');
+        const iSym = col('tradingsymbol', 'symbol', 'stockname', 'stocksymbol', 'scripname', 'scrip', 'instrument', 'securityname', 'companyname', 'stock', 'company');
+        const iSide = col('tradetype', 'buysell', 'transactiontype', 'transaction', 'side', 'orderdirection', 'type');
+        const iQty = col('quantity', 'qty', 'netqty', 'totalqty', 'availableqty', 'holdingsqty', 'holdingqty', 'openqty', 'shares', 'units');
+        const iPrice = colExcluding(
+          ['tradeprice', 'executionprice', 'orderprice', 'avgcost', 'averagecost', 'avgbuyprice', 'averagebuyprice', 'avgprice', 'averageprice', 'buyavg', 'buyaverage', 'costprice', 'purchaseprice', 'netrate', 'price', 'rate', 'cost'],
+          ['current', 'ltp', 'cmp', 'market', 'close', 'closing', 'last', 'total', 'value', 'val', 'invested', 'pnl', 'pl']
+        );
+        const iCmp = col('ltp', 'cmp', 'lasttradedprice', 'lastprice', 'currentprice', 'marketprice', 'closingprice', 'closeprice', 'prevclose');
+        const iDate = col('tradedate', 'executiontime', 'orderexecutiontime', 'orderdate', 'buydate', 'purchasedate', 'date');
         const iExch = col('exchange', 'exch');
-        if (iSym < 0 || iQty < 0 || iPrice < 0) return { imported: [], skipped: 0, error: 'Could not detect Symbol, Qty, and Price columns.' };
+        if (iSym < 0 || iQty < 0 || iPrice < 0) return { imported: [], skipped: 0, error: 'Could not detect Symbol, Qty, and Price / Avg Cost columns.' };
 
-        const bySym = {};
-        for (let r = 1; r < rows.length; r++) {
-          const cells = rows[r];
-          const sym = cleanSym(cells[iSym]);
-          const q = Math.abs(num(cells[iQty])), p = Math.abs(num(cells[iPrice]));
-          if (!sym || !(q > 0) || !(p > 0)) continue;
-          const sideRaw = iSide >= 0 ? String(cells[iSide] || '').toUpperCase() : 'BUY';
-          const isSell = sideRaw.includes('SELL') || sideRaw === 'S';
-          const exch = iExch >= 0 && String(cells[iExch] || '').toUpperCase().includes('BSE') ? 'BSE' : 'NSE';
-          const dt = iDate >= 0 ? normCsvDate(cells[iDate]) : localDate();
-          const fp = orderFingerprint(sym, dt, q, p, isSell ? 'S' : 'B');
-          if (seen.has(fp)) { skipped++; continue; }
-          seen.add(fp);
-          if (!bySym[sym]) bySym[sym] = [];
-          bySym[sym].push({ side: isSell ? 'sells' : 'buys', leg: { id: uid(), qty: q, price: p, exch, date: dt } });
-        }
-        Object.entries(bySym).forEach(([sym, orders]) => {
-          orders.sort((a, b) => a.leg.date.localeCompare(b.leg.date));
-          let curB = [], curS = [], netQ = 0;
-          orders.forEach(o => {
-            if (o.side === 'buys') { curB.push(o.leg); netQ += o.leg.qty; }
-            else if (curB.length) { curS.push(o.leg); netQ -= o.leg.qty; }
-            if (curB.length && netQ === 0) {
+        const priceHdr = hdr[iPrice] || '';
+        const isHoldingsCsv = iSide < 0 && (/(avg|average|cost|purchase)/.test(priceHdr) || iCmp >= 0);
+
+        if (isHoldingsCsv) {
+          for (let r = hdrIdx + 1; r < rows.length; r++) {
+            const cells = rows[r];
+            if (/^(TOTAL|GRAND TOTAL|SUMMARY)$/i.test(String(cells[0] || '').trim())) continue;
+            const { sym, isBse } = cleanImportedSym(cells[iSym]);
+            const q = Math.abs(num(cells[iQty])), p = Math.abs(num(cells[iPrice]));
+            if (!sym || !(q > 0) || !(p > 0)) continue;
+            const exch = (iExch >= 0 && String(cells[iExch] || '').toUpperCase().includes('BSE')) || isBse ? 'BSE' : 'NSE';
+            const dt = iDate >= 0 ? normCsvDate(cells[iDate]) : localDate();
+            const cmp = iCmp >= 0 ? Math.abs(num(cells[iCmp])) : 0;
+            const fp = orderFingerprint(sym, dt, q, p, 'B');
+            if (seen.has(fp)) { skipped++; continue; }
+            seen.add(fp);
+            imported.push(cleanStock({
+              id: uid(), symbol: sym, type: 'DELIVERY', mode: 'PRO', cmp,
+              buys: [{ id: uid(), qty: q, price: p, exch, date: dt }], sells: []
+            }));
+          }
+        } else {
+          const bySym = {};
+          for (let r = hdrIdx + 1; r < rows.length; r++) {
+            const cells = rows[r];
+            if (/^(TOTAL|GRAND TOTAL|SUMMARY)$/i.test(String(cells[0] || '').trim())) continue;
+            const { sym, isBse } = cleanImportedSym(cells[iSym]);
+            const q = Math.abs(num(cells[iQty])), p = Math.abs(num(cells[iPrice]));
+            if (!sym || !(q > 0) || !(p > 0)) continue;
+            const sideRaw = iSide >= 0 ? String(cells[iSide] || '').toUpperCase() : 'BUY';
+            const isSell = sideRaw.includes('SELL') || sideRaw === 'S';
+            const exch = (iExch >= 0 && String(cells[iExch] || '').toUpperCase().includes('BSE')) || isBse ? 'BSE' : 'NSE';
+            const dt = iDate >= 0 ? normCsvDate(cells[iDate]) : localDate();
+            const cmp = iCmp >= 0 ? Math.abs(num(cells[iCmp])) : 0;
+            const fp = orderFingerprint(sym, dt, q, p, isSell ? 'S' : 'B');
+            if (seen.has(fp)) { skipped++; continue; }
+            seen.add(fp);
+            if (!bySym[sym]) bySym[sym] = { cmp: 0, orders: [] };
+            if (cmp > 0) bySym[sym].cmp = cmp;
+            bySym[sym].orders.push({ side: isSell ? 'sells' : 'buys', leg: { id: uid(), qty: q, price: p, exch, date: dt } });
+          }
+          Object.entries(bySym).forEach(([sym, entry]) => {
+            const orders = entry.orders;
+            orders.sort((a, b) => a.leg.date.localeCompare(b.leg.date));
+            let curB = [], curS = [], netQ = 0;
+            orders.forEach(o => {
+              if (o.side === 'buys') { curB.push(o.leg); netQ += o.leg.qty; }
+              else if (curB.length) { curS.push(o.leg); netQ -= o.leg.qty; }
+              if (curB.length && netQ === 0) {
+                const dSet = new Set(curB.concat(curS).map(l => l.date));
+                imported.push(cleanStock({ id: uid(), symbol: sym, type: dSet.size > 1 ? 'DELIVERY' : 'INTRADAY', mode: 'PRO', cmp: entry.cmp, buys: curB, sells: curS }));
+                curB = []; curS = []; netQ = 0;
+              }
+            });
+            if (curB.length) {
               const dSet = new Set(curB.concat(curS).map(l => l.date));
-              imported.push(cleanStock({ id: uid(), symbol: sym, type: dSet.size > 1 ? 'DELIVERY' : 'INTRADAY', mode: curB.length > 1 || curS.length > 1 ? 'PRO' : 'SIMPLE', buys: curB, sells: curS }));
-              curB = []; curS = []; netQ = 0;
+              imported.push(cleanStock({ id: uid(), symbol: sym, type: dSet.size > 1 || !curS.length ? 'DELIVERY' : 'INTRADAY', mode: 'PRO', cmp: entry.cmp, buys: curB, sells: curS }));
             }
           });
-          if (curB.length) {
-            const dSet = new Set(curB.concat(curS).map(l => l.date));
-            imported.push(cleanStock({ id: uid(), symbol: sym, type: dSet.size > 1 || !curS.length ? 'DELIVERY' : 'INTRADAY', mode: curB.length > 1 || curS.length > 1 ? 'PRO' : 'SIMPLE', buys: curB, sells: curS }));
-          }
-        });
+        }
       }
       return { imported, skipped, error: null };
     }
@@ -3913,21 +3899,23 @@ ${body}
         if (res.error) { toast(wittyErr(res.error)); return; }
         wizPending = res.imported;
         $('wizPreviewWrap').style.display = 'block';
-        $('wizSummary').textContent = `${wizPending.length} new trade(s) ready` + (res.skipped ? ` · ${res.skipped} duplicate(s) skipped` : '');
+        $('wizSummary').textContent = `${wizPending.length} new item(s) ready` + (res.skipped ? ` · ${res.skipped} duplicate(s) skipped` : '');
         $('wizConfirmBtn').disabled = wizPending.length === 0;
         $('wizPreviewBody').innerHTML = wizPending.slice(0, 50).map(s => {
           const bq = s.buys.reduce((a, l) => a + l.qty, 0);
           const bp = bq ? s.buys.reduce((a, l) => a + l.qty * l.price, 0) / bq : 0;
           const sq = s.sells.reduce((a, l) => a + l.qty, 0);
-          return `<tr><td><strong>${esc(s.symbol || '(unnamed)')}</strong></td><td>${s.type}</td><td>${esc(s.buys[0]?.date || '')}</td><td>${bq}</td><td>${money(bp)}</td><td>${sq}</td></tr>`;
-        }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">No new trades (all rows already exist).</td></tr>';
+          const rightCol = sq > 0 ? `${sq} sold` : (s.cmp > 0 ? `LTP ${money(s.cmp)}` : 'Holding');
+          return `<tr><td><strong>${esc(s.symbol || '(unnamed)')}</strong></td><td>${s.type}</td><td>${esc(s.buys[0]?.date || '')}</td><td>${bq}</td><td>${money(bp)}</td><td>${rightCol}</td></tr>`;
+        }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">No new items (all rows already exist).</td></tr>';
       };
       r.readAsText(file);
     }
     function confirmWizardImport() {
       if (!wizPending.length) return;
       const snap = snapshot();
-      stocks.push(...wizPending);
+      const hadEmpty = stocks.length === 1 && calcMetrics(stocks[0]).status === 'EMPTY';
+      stocks = hadEmpty ? wizPending.slice() : stocks.concat(wizPending);
       activeId = wizPending[0].id;
       save();
       renderAll();
@@ -3935,7 +3923,7 @@ ${body}
       const cnt = wizPending.length;
       wizPending = [];
       closeImportWizard();
-      toast(`Imported ${cnt} trade(s) from ${wizApp}.`, snap);
+      toast(`Imported ${cnt} item(s) from ${wizApp}.`, snap);
     }
 
     /* ================= Part 3: Optional Supabase Auth, Cloud Sync & Feedback ================= */
