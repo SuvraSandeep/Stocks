@@ -134,7 +134,10 @@ export default {
           headers: { Prefer: 'return=minimal' },
           body: JSON.stringify({ user_id: userId, user_email: userEmail, category, mood, message, status: 'OPEN' })
         });
-        if (!res.ok) return jsonResp({ error: 'Failed to save feedback' }, 502);
+        if (!res.ok) {
+          const detail = await res.text().catch(() => '');
+          return jsonResp({ error: `Failed to save feedback (${res.status}): ${detail.slice(0, 180)}` }, 502);
+        }
         return jsonResp({ ok: true });
       } catch (err) {
         return jsonResp({ error: err.message || 'Feedback error' }, 500);
