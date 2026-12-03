@@ -166,8 +166,11 @@
     .sum-meta { font-size: 12px; color: var(--muted); }
     .summary-top select { width: auto; padding: 5px 9px; font-size: 12px; font-weight: 700; }
     .chips-bar { display: flex; gap: 7px; overflow-x: auto; padding-top: 8px; border-top: 1px solid var(--border); }
-    .chip { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel); color: var(--muted); font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .chip { padding: 6px 10px 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel); color: var(--muted); font-size: 12px; font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
     .chip.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+    .chip-x { opacity: 0.65; font-size: 11px; line-height: 1; padding: 2px 5px; border-radius: 999px; cursor: pointer; }
+    .chip-x:hover { opacity: 1; background: rgba(239, 68, 68, 0.22); color: var(--red); }
+    .chip.active .chip-x:hover { background: rgba(0, 0, 0, 0.18); color: inherit; }
     .chip-new { padding: 6px 12px; border-radius: 999px; border: 1px dashed var(--accent); background: transparent; color: var(--accent); font-size: 12px; font-weight: 800; white-space: nowrap; }
     .empty { text-align: center; color: var(--muted); font-size: 13.5px; padding: 28px 16px; background: var(--card); border: 1px solid var(--border); border-radius: 16px; }
 
@@ -775,8 +778,8 @@
             <p>In <strong>Live</strong> mode, type a stock name and hit 🔍 to grab live NSE/BSE prices. On patchy train Wi-Fi? Flip to <strong>Offline</strong> in the top bar and type prices yourself.</p>
           </div>
           <div class="about-card">
-            <h3>3. Enter Buy, Sell &amp; Qty</h3>
-            <p>Use the <strong>+10 / +25 / +50 / +100</strong> chips for speed. Still holding? Leave <strong>Sell Price</strong> blank—we’ll value your open shares at CMP and show your exit breakeven.</p>
+            <h3>3. Enter Buys &amp; Sells (Split / Average)</h3>
+            <p>Enter your <strong>Shares (Qty)</strong>, <strong>Price (₹)</strong>, and date — tap <strong>+ Add buy</strong> if you averaged in multiple orders. Still holding? Leave Sell empty and set <strong>CMP</strong> to see your projected net P&amp;L and breakeven.</p>
           </div>
           <div class="about-card">
             <h3>4. Read the Truth Receipt</h3>
@@ -788,7 +791,7 @@
       <div class="about-grid">
         <div class="about-card">
           <h3>Leveling Up to Expert Mode</h3>
-          <p>Flip the top switch from <strong>Beginner</strong> to <strong>Expert</strong> to unlock <strong>Split / Average</strong> orders (multiple buys/sells across days), the <strong>STCG 20.8% tax</strong> toggle, a <strong>What-If Target Ladder</strong>, JSON backups, and manual fee overrides.</p>
+          <p>Flip the top switch from <strong>Beginner</strong> to <strong>Expert</strong> to unlock the <strong>STCG 20.8% tax</strong> toggle, <strong>What-If Target Ladder</strong>, per-order NSE/BSE exchange, <strong>Duplicate</strong>, JSON backups, and manual fee overrides.</p>
         </div>
         <div class="about-card">
           <h3>Wait — Why Did My Green Trade Turn Red?</h3>
@@ -1045,11 +1048,11 @@
       <div class="about-grid">
         <div class="about-card">
           <h3>Beginner &amp; Expert Modes</h3>
-          <p>New to equity? Stay in <strong>Beginner</strong> mode for a clean 1-buy/1-sell flow. Averaging in and out? Switch to <strong>Expert</strong> mode for split tranches, STCG tax, What-If targets, and custom fee overrides.</p>
+          <p><strong>Beginner</strong> mode keeps the calculator clean and step-by-step while still supporting Split/Average buys &amp; sells. Switch to <strong>Expert</strong> mode for STCG tax, What-If targets, CSV/JSON tools, and custom fee overrides.</p>
         </div>
         <div class="about-card">
-          <h3>100% Private &amp; Local</h3>
-          <p>No logins, no broker passwords, no tracking pixels. Your trades live in your own browser’s <code>localStorage</code> and can be exported to Excel, CSV, or JSON anytime.</p>
+          <h3>Local First + Optional Cloud Sync</h3>
+          <p>Use JebMeKitna without signing in — everything stays in your browser’s <code>localStorage</code>. Want your holdings across phone &amp; PC? Sign in with Google or Email for free Cloud Sync, or import Holdings/Tradebook CSVs from any broker.</p>
         </div>
         <div class="about-card">
           <h3>Multi-Broker Auto-Sync</h3>
@@ -1064,7 +1067,7 @@
       <details class="accordion" style="margin-top:16px;">
         <summary><span>Frequently Asked Questions</span><span class="hint">FAQ</span></summary>
         <div class="acc-body" style="padding-top:10px; font-size:13px; color:var(--muted);">
-          <p><strong>Do my trades get uploaded anywhere?</strong><br/>No. Everything stays locally in your browser. Use <em>Export → Backup (JSON)</em> in Expert mode to move data between devices.</p>
+          <p><strong>Do my trades get uploaded anywhere?</strong><br/>Not unless you choose to sign in for Cloud Sync. Guest trades stay 100% locally in your browser, and you can export to Excel, CSV, or JSON anytime.</p>
           <p><strong>How do Live NSE/BSE prices work on Android &amp; PC?</strong><br/>In Live mode, JebMeKitna queries market quotes via your configured proxy/worker URL (or local helper on PC). Switch to Offline anytime for manual entry.</p>
           <p style="margin-bottom:0;"><strong>Why does a green trade sometimes show red here?</strong><br/>Because your broker’s P&amp;L screen ignores taxes and DP charges until settlement. JebMeKitna shows the post-charge reality immediately.</p>
         </div>
@@ -2021,15 +2024,14 @@
       stocks.push(c); activeId = c.id;
       save(); renderAll(); toast('Trade duplicated', snap);
     }
-    function deleteStock() {
-      const s = cur(); if (!s) return;
+    function deleteStock(id) {
+      const s = id ? stocks.find(x => x.id === id) : cur(); if (!s) return;
       const snap = snapshot();
       if (!deletedIds.includes(s.id)) deletedIds.push(s.id);
       deletedIds = deletedIds.slice(-300);
       stocks = stocks.filter(x => x.id !== s.id);
       if (!stocks.length) stocks = [newTrade()];
-      activeId = null; ensureActive();
-      if (!activeId && stocks.length) activeId = stocks[0].id;
+      if (activeId === s.id || !stocks.some(x => x.id === activeId)) activeId = stocks[0].id;
       save(); renderAll(); toast(`${s.symbol || 'Trade'} removed`, snap);
       if (typeof syncWithCloud === 'function' && sbSession && sbUser) { clearTimeout(cloudSyncTimer); syncWithCloud(false); }
     }
@@ -2151,8 +2153,8 @@
     function renderChips() {
       const html = visible().map(st => {
         const m = calcMetrics(st);
-        const tag = m.status === 'EMPTY' ? '—' : m.status === 'OPEN' ? `● Holding ${qtyFmt(m.openQty)}` : (r2(m.net) < 0 ? '−₹' : '+₹') + Math.abs(Math.round(m.net)).toLocaleString('en-IN');
-        return `<button class="chip ${st.id === activeId ? 'active' : ''}" aria-pressed="${st.id === activeId}" onclick="selectStock(${st.id})">${esc(st.symbol || 'New trade')} (${tag})</button>`;
+        const tag = m.status === 'EMPTY' ? 'Draft' : m.status === 'OPEN' ? `● Holding ${qtyFmt(m.openQty)}` : (r2(m.net) < 0 ? '−₹' : '+₹') + Math.abs(Math.round(m.net)).toLocaleString('en-IN');
+        return `<button class="chip ${st.id === activeId ? 'active' : ''}" aria-pressed="${st.id === activeId}" onclick="selectStock(${st.id})">${esc(st.symbol || 'New trade')} (${tag})<span class="chip-x" role="button" aria-label="Remove ${esc(st.symbol || 'trade')}" onclick="event.stopPropagation();deleteStock(${st.id})">✕</span></button>`;
       }).join('');
       $('chipsBar').innerHTML = html + `<button class="chip-new" onclick="addBlankTrade()">+ New Trade</button>`;
     }
