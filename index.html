@@ -2820,6 +2820,7 @@ ${body}
     let gCash = 1000000, gQty = 0, gAvg = 0, gFeesPaid = 0, gRealNet = 0, gWins = 0, gLosses = 0, gAuto = null, gAutoMs = 0, gEntryDate = '', gMarkers = [];
     let gChartView = 'CANDLE', gSubTab = 'CHART', gPrevClose = 0, gRegime = 'Bullish Drift', gRegimeLeft = 14, gNewsFeed = [];
     let gBullDeck = [], gBearDeck = [];
+    let gAnimMin = null, gAnimMax = null, gRafId = null, gHoverIdx = -1, gHoverY = -1, gSubTick = 0, gLastTickP = 0;
 
     const SIM_STOCKS = {
       'NIFTY-SIM': { name: 'Nifty 50 Sim Index', base: 24250, vol: 0.0024, bull: [
@@ -3008,6 +3009,24 @@ ${body}
         gInited = true;
         pickSimStock('NIFTY-SIM');
         window.addEventListener('resize', () => { if ($('paneGame').classList.contains('active')) drawGameCandles(); });
+        const cvs = $('gChartCanvas');
+        if (cvs) {
+          const onMove = (cx, cy) => {
+            const rect = cvs.getBoundingClientRect();
+            const rx = cx - rect.left, ry = cy - rect.top;
+            const win = Number($('gZoomSel')?.value) || 45;
+            const startIdx = Math.max(0, gVisCount - win);
+            const len = Math.max(1, gVisCount - startIdx);
+            const plotW = Math.max(1, rect.width - 78);
+            const rel = Math.floor(((rx - 10) / plotW) * len);
+            gHoverIdx = (rel >= 0 && rel < len) ? startIdx + rel : -1;
+            gHoverY = ry;
+            drawGameCandles();
+          };
+          cvs.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
+          cvs.addEventListener('touchmove', e => { if (e.touches[0]) onMove(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+          cvs.addEventListener('mouseleave', () => { gHoverIdx = -1; gHoverY = -1; drawGameCandles(); });
+        }
       } else drawGameCandles();
     }
 
@@ -3023,6 +3042,7 @@ ${body}
       const spec = SIM_STOCKS[sym] || SIM_STOCKS['NIFTY-SIM'];
       gTitle = sym;
       gQty = 0; gAvg = 0; gMarkers = []; gNewsFeed = [];
+      gAnimMin = null; gAnimMax = null; gSubTick = 0; gHoverIdx = -1; gLastTickP = 0;
       gBullDeck = shuffleArr(spec.bull);
       gBearDeck = shuffleArr(spec.bear);
       pickRegime();
@@ -3139,14 +3159,23 @@ ${body}
       const slice = gChartView === 'HA' ? toHeikinAshi(rawSlice) : rawSlice;
       const padR = 68, padL = 10, padT = 16, padB = 42;
       const plotW = w - padL - padR, plotH = h - padT - padB;
-      let min = Math.min(...slice.map(x => x.l)), max = Math.max(...slice.map(x => x.h));
+      let tMin = Math.min(...slice.map(x => x.l)), tMax = Math.max(...slice.map(x => x.h));
       if (gQty > 0) {
         const be = gameBreakevenPrice();
-        min = Math.min(min, gAvg, be); max = Math.max(max, gAvg, be);
+        tMin = Math.min(tMin, gAvg, be); tMax = Math.max(tMax, gAvg, be);
       }
-      const padSpan = (max - min) * 0.08 || 1;
-      min -= padSpan; max += padSpan;
-      const span = max - min;
+      const padSpan = (tMax - tMin) * 0.08 || 1;
+      tMin -= padSpan; tMax += padSpan;
+      if (gAnimMin === null || gAnimMax === null) { gAnimMin = tMin; gAnimMax = tMax; }
+      else {
+        gAnimMin += (tMin - gAnimMin) * 0.28;
+        gAnimMax += (tMax - gAnimMax) * 0.28;
+      }
+      if (Math.abs(tMin - gAnimMin) > 0.01 || Math.abs(tMax - gAnimMax) > 0.01) {
+        if (!gRafId) gRafId = requestAnimationFrame(() => { gRafId = null; drawGameCandles(); });
+      }
+      const min = gAnimMin, max = gAnimMax;
+      const span = (max - min) || 1;
       const yOf = v => padT + ((max - v) / span) * plotH;
       const maxVol = Math.max(1, ...rawSlice.map(x => x.v || 50));
 
@@ -3215,6 +3244,26 @@ ${body}
         ctx.strokeStyle = '#f59e0b'; ctx.beginPath(); ctx.moveTo(padL, by); ctx.lineTo(w - padR, by); ctx.stroke();
         ctx.restore();
       }
+
+      // Interactive Crosshair + OHLC & News Tooltip
+      if (gHoverIdx >= startIdx && gHoverIdx < gVisCount) {
+        const hi = gHoverIdx - startIdx, hk = rawSlice[hi];
+        const hx = padL + hi * stepX + stepX / 2;
+        ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = 'rgba(148,163,184,0.45)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(hx, padT); ctx.lineTo(hx, h - 6); ctx.stroke();
+        if (gHoverY >= padT && gHoverY <= h - padB) {
+          ctx.beginPath(); ctx.moveTo(padL, gHoverY); ctx.lineTo(w - padR, gHoverY); ctx.stroke();
+        }
+        ctx.restore();
+        const tip = `#${gHoverIdx + 1}  O:${hk.o.toFixed(1)}  H:${hk.h.toFixed(1)}  L:${hk.l.toFixed(1)}  C:${hk.c.toFixed(1)} (${hk.pct >= 0 ? '+' : ''}${hk.pct.toFixed(2)}%)` + (hk.news ? '  ★ ' + hk.news.text.slice(0, 42) + '…' : '');
+        ctx.font = '11px system-ui';
+        const tw = Math.min(w - padR - 14, ctx.measureText(tip).width + 14);
+        ctx.fillStyle = 'rgba(12,14,18,0.9)';
+        ctx.beginPath(); ctx.roundRect(padL + 2, 4, tw, 20, 5); ctx.fill();
+        ctx.fillStyle = hk.c >= hk.o ? '#10b981' : '#ef4444';
+        ctx.textAlign = 'left';
+        ctx.fillText(tip, padL + 8, 17.5, tw - 12);
+      }
     }
 
     function gameBrokerRates() {
@@ -3227,7 +3276,14 @@ ${body}
       const p = gAllCandles[gVisCount - 1].c;
       const openBase = gPrevClose || gAllCandles[0].o;
       const pct = openBase ? ((p - openBase) / openBase) * 100 : 0;
-      set('gLivePrice', money(p));
+      const ltpEl = $('gLivePrice');
+      ltpEl.textContent = money(p);
+      if (gLastTickP && p !== gLastTickP) {
+        ltpEl.style.color = p > gLastTickP ? 'var(--green)' : 'var(--red)';
+        clearTimeout(ltpEl._ft);
+        ltpEl._ft = setTimeout(() => { ltpEl.style.color = ''; }, 260);
+      }
+      gLastTickP = p;
       const chgEl = $('gChgBadge');
       chgEl.textContent = `${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%`;
       chgEl.className = pct >= 0 ? 'pos' : 'neg';
@@ -3288,6 +3344,25 @@ ${body}
       updateGameScreen(comment);
     }
 
+    function gameMicroTick() {
+      if (!gAllCandles.length) return;
+      gSubTick++;
+      if (gSubTick >= 5) {
+        gSubTick = 0;
+        gameNextCandle();
+        return;
+      }
+      const spec = SIM_STOCKS[gTicker] || SIM_STOCKS['NIFTY-SIM'];
+      const curK = gAllCandles[gAllCandles.length - 1];
+      const delta = (Math.random() - 0.49) * spec.vol * 0.85 * curK.o;
+      curK.c = Math.max(5, Math.round((curK.c + delta) * 20) / 20);
+      curK.h = Math.max(curK.h, curK.c);
+      curK.l = Math.min(curK.l, curK.c);
+      curK.v = (curK.v || 40) + Math.round(Math.random() * 12);
+      curK.pct = ((curK.c - curK.o) / curK.o) * 100;
+      updateGameScreen('');
+    }
+
     function toggleGameAuto(ms) {
       if (gAuto && (!ms || gAutoMs === ms)) {
         clearInterval(gAuto); gAuto = null; gAutoMs = 0;
@@ -3298,7 +3373,7 @@ ${body}
       gAutoMs = ms || 1000;
       set('gAutoBtn', gAutoMs === 1000 ? '⏸ Pause' : '▶ Play (1x)');
       set('gFastBtn', gAutoMs === 400 ? '⏸ Pause' : '⏩ Fast (2x)');
-      gAuto = setInterval(gameNextCandle, gAutoMs);
+      gAuto = setInterval(gameMicroTick, Math.round(gAutoMs / 5));
     }
 
     function gameBuy() {
@@ -3306,14 +3381,14 @@ ${body}
       const seg = $('gSegSel').value, R = gameBrokerRates(), dt = localDate();
       const buyLeg = [{ qty, price: p, exch: 'NSE', date: dt }];
       const fee = computeFees(buyLeg, [], seg, R).total;
-      if (gCash < qty * p + fee) { toast(`Need ${money(qty * p + fee, 0)} ? tap a smaller Qty or Reset ₹10L!`); return; }
+      if (gCash < qty * p + fee) { toast(`Need ${money(qty * p + fee, 0)} — tap a smaller Qty or Reset ₹10L!`); return; }
       gAvg = (gAvg * gQty + qty * p) / (gQty + qty);
       gQty += qty; gCash -= (qty * p + fee); gFeesPaid += fee; gEntryDate = dt;
       gMarkers.push({ idx: gVisCount - 1, side: 'B' });
       updateGameScreen(nextGameComment('hold', `Bought ${qty} @ ${money(p)} (entry fee ${money(fee)})`));
     }
     function gameSell() {
-      if (gQty <= 0) { toast('You have 0 shares to sell ? tap ? BUY first!'); return; }
+      if (gQty <= 0) { toast('You have 0 shares to sell — tap ▲ BUY first!'); return; }
       const p = gAllCandles[gVisCount - 1].c, seg = $('gSegSel').value, R = gameBrokerRates();
       const sellDate = seg === 'DELIVERY' ? '2099-01-01' : (gEntryDate || localDate());
       const buyLeg = [{ qty: gQty, price: gAvg, exch: 'NSE', date: gEntryDate || localDate() }];
